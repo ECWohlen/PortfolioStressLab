@@ -344,6 +344,19 @@ input[type=range]::-webkit-slider-thumb:hover { transform: scale(1.2); }
 .pill-row { display: flex; gap: 6px; flex-wrap: wrap; margin-top: 8px; }
 .pill { font-size: 10px; padding: 3px 9px; border-radius: 20px; background: var(--bg3); border: 1px solid var(--border); color: var(--muted); }
 .data-date { font-size: 10px; color: var(--muted); font-family: var(--mono); }
+.wt-cell { text-align: right; }
+.wt-bar { height: 3px; border-radius: 2px; margin: 3px 0 0 auto; }
+.side-note { font-size: 10px; color: var(--muted); line-height: 1.5; }
+.pw-row { display:grid; grid-template-columns:90px minmax(0,1fr) minmax(0,1.7fr); gap:12px; align-items:center; padding:9px 0; border-bottom:1px solid var(--border); }
+.pw-row:last-child { border-bottom:none; }
+.pw-nm { font-size:13px; font-weight:600; }
+.pw-ch { display:grid; grid-template-columns:140px minmax(0,1fr) 44px 52px; gap:10px; align-items:center; margin:7px 0; font-size:11px; }
+.pw-trk { position:relative; height:8px; background:var(--bg3); border-radius:4px; }
+.pw-trk i { position:absolute; top:0; height:8px; border-radius:4px; }
+.pw-trk b { position:absolute; left:50%; top:-3px; width:1px; height:14px; background:var(--border2); }
+.pw-sel { background:var(--bg3); color:var(--text); border:1px solid var(--border2); border-radius:6px; padding:3px 6px; font-size:11px; font-family:var(--font); }
+.pw-grid2 { display:grid; grid-template-columns:repeat(auto-fit,minmax(300px,1fr)); gap:12px; }
+.pw-lbl { font-size:10px; color:var(--muted); text-transform:uppercase; letter-spacing:.05em; }
 </style>
 </head>
 <body>
@@ -386,28 +399,36 @@ input[type=range]::-webkit-slider-thumb:hover { transform: scale(1.2); }
     <div class="sb-label">Makro-Parameter</div>
     <div class="ctrl">
       <div class="ctrl-head"><span class="ctrl-name">SNB Leitzins (%)</span><span class="ctrl-val" id="cv-snb">0.00%</span></div>
-      <input type="range" id="sl-snb" min="-0.75" max="4" step="0.25" value="0" oninput="go()">
+      <input type="range" id="sl-snb" min="-0.75" max="4" step="0.25" value="0" oninput="macroMove('snb')">
     </div>
     <div class="ctrl">
       <div class="ctrl-head"><span class="ctrl-name">EZB Leitzins (%)</span><span class="ctrl-val" id="cv-ezb">2.50%</span></div>
-      <input type="range" id="sl-ezb" min="0" max="6" step="0.25" value="2.5" oninput="go()">
+      <input type="range" id="sl-ezb" min="0" max="6" step="0.25" value="2.5" oninput="macroMove('ezb')">
     </div>
     <div class="ctrl">
       <div class="ctrl-head"><span class="ctrl-name">Fed Funds Rate (%)</span><span class="ctrl-val" id="cv-fed">4.25%</span></div>
-      <input type="range" id="sl-fed" min="1" max="8" step="0.25" value="4.25" oninput="go()">
+      <input type="range" id="sl-fed" min="1" max="8" step="0.25" value="4.25" oninput="macroMove('fed')">
     </div>
     <div class="ctrl">
-      <div class="ctrl-head"><span class="ctrl-name">CH Inflation CPI (%)</span><span class="ctrl-val" id="cv-inf">0.4%</span></div>
-      <input type="range" id="sl-inf" min="-0.5" max="6" step="0.1" value="0.4" oninput="go()">
+      <div class="ctrl-head"><span class="ctrl-name">CH Inflation CPI (%)</span><span class="ctrl-val" id="cv-inf">0.8%</span></div>
+      <input type="range" id="sl-inf" min="-0.5" max="6" step="0.1" value="0.8" oninput="macroMove('inf')">
     </div>
     <div class="ctrl">
-      <div class="ctrl-head"><span class="ctrl-name">EUR/CHF Kurs</span><span class="ctrl-val" id="cv-chf">0.938</span></div>
-      <input type="range" id="sl-chf" min="0.78" max="1.10" step="0.005" value="0.938" oninput="go()">
+      <div class="ctrl-head"><span class="ctrl-name">EUR/CHF Kurs</span><span class="ctrl-val" id="cv-chf">0.940</span></div>
+      <input type="range" id="sl-chf" min="0.78" max="1.10" step="0.005" value="0.94" oninput="macroMove('chf')">
     </div>
     <div class="ctrl">
-      <div class="ctrl-head"><span class="ctrl-name">Erholungsgeschw.</span><span class="ctrl-val" id="cv-spd">normal</span></div>
+      <div class="ctrl-head"><span class="ctrl-name" title="Wirkt nur auf Stabilisierungs- und Erholungsphase, nicht auf die Krisenphase">Erholungsgeschw.</span><span class="ctrl-val" id="cv-spd">normal</span></div>
       <input type="range" id="sl-spd" min="0.5" max="2" step="0.25" value="1" oninput="go()">
     </div>
+    <div class="side-note">Defaults SNB, CPI, EUR/CHF: Stand Sept 2026. Fed- und EZB-Werte bitte selbst aktuell prüfen.</div>
+    <label class="side-note" style="display:flex;gap:6px;align-items:center;margin-top:8px;cursor:pointer"><input type="checkbox" id="mac-couple" checked onchange="macCouple=this.checked;go()"> Regler gekoppelt (Fed → EZB → SNB → EUR/CHF → CPI)</label>
+    <div id="mac-chain" style="margin-top:6px"></div>
+  </div>
+
+  <div class="sb-section">
+    <div class="sb-label">Machtblöcke</div>
+    <div id="pw-sim-box"></div>
   </div>
 
   <!-- SZENARIEN -->
@@ -425,6 +446,7 @@ input[type=range]::-webkit-slider-thumb:hover { transform: scale(1.2); }
     <button class="view-tab on" id="vt-sim" onclick="switchView('sim')">Szenario-Simulation</button>
     <button class="view-tab" id="vt-op" onclick="switchView('op')">Outperformance-Portfolio</button>
     <button class="view-tab" id="vt-sc" onclick="switchView('sc')">Schuldenresilienz-Portfolio</button>
+    <button class="view-tab" id="vt-pw" onclick="switchView('pw')">Machtblöcke</button>
   </div>
 
   <div class="view-panel on" id="panel-sim">
@@ -442,8 +464,8 @@ input[type=range]::-webkit-slider-thumb:hover { transform: scale(1.2); }
   <!-- Eintretenswahrscheinlichkeit -->
   <div class="card">
     <div class="card-head">
-      <span class="card-title">Eintretenswahrscheinlichkeit (marktdatenbasiert)</span>
-      <span style="font-size:10px;color:var(--muted)">Kalibriert auf IWF/OECD-Prognosen · Stand Aug 2026</span>
+      <span class="card-title">Eintretenswahrscheinlichkeit (geschätzt)</span>
+      <span style="font-size:10px;color:var(--muted)">Priors angepasst an IWF-Ausblick Okt 2026 (eigene Annahme) · Stand Dez 2026</span>
     </div>
     <div class="card-body">
       <div id="likely-banner" class="likely-banner"></div>
@@ -500,7 +522,7 @@ input[type=range]::-webkit-slider-thumb:hover { transform: scale(1.2); }
   <!-- Vergleichscharts -->
   <div class="compare-row">
     <div class="card">
-      <div class="card-head"><span class="card-title">Max. Kapitalverlust je Szenario</span></div>
+      <div class="card-head"><span class="card-title">Max. Kapitalverlust je Szenario (inkl. Entnahme)</span></div>
       <div class="card-body">
         <div style="position:relative;width:100%;height:220px">
           <canvas id="cLoss" role="img" aria-label="Maximaler Kapitalverlust je Szenario"></canvas>
@@ -537,7 +559,7 @@ input[type=range]::-webkit-slider-thumb:hover { transform: scale(1.2); }
       <div style="display:flex;justify-content:space-between;align-items:flex-start">
         <div>
           <div style="font-size:11px;color:var(--muted);text-transform:uppercase;letter-spacing:.08em">Renditeoptimiertes Portfolio</div>
-          <div style="font-size:20px;font-weight:600;margin:4px 0">Schlägt den Norwegerfonds — Ziel 5–6% p.a.</div>
+          <div style="font-size:20px;font-weight:600;margin:4px 0">Rendite über dem Norwegerfonds (Modellannahme, kein Ziel)</div>
           <div style="font-size:12px;color:#9ca3af;line-height:1.6;max-width:560px">Höherer Aktienanteil mit Quality-, Momentum- und Small-Cap-Tilts. Erwartete Mehrrendite gegenüber dem GPFG — bei bewusst höherem Risiko.</div>
         </div>
         <div style="text-align:right">
@@ -669,8 +691,11 @@ input[type=range]::-webkit-slider-thumb:hover { transform: scale(1.2); }
 
   </div><!-- /panel-sc -->
 
+  <!-- ══════════════ PANEL 4: MACHTBLÖCKE ══════════════ -->
+  <div class="view-panel" id="panel-pw"><div id="pw-root"></div></div>
+
   <div style="font-size:10px;color:var(--muted);text-align:center;padding:8px 0">
-    Portfolio Stress Lab · Simulation auf Basis historischer Analogien · Keine Anlageberatung · Alle Angaben in CHF
+    Portfolio Stress Lab v13 · Simulation auf Basis historischer Analogien · Keine Anlageberatung · Alle Angaben in CHF
   </div>
 
 </main>
@@ -706,6 +731,7 @@ let activeSc = 'krise';
 let activeTab = 'erwartung';
 let etfState = {};
 let charts = {};
+let keepList = false;
 
 ETF_UNIVERSE.forEach(e=>{ etfState[e.id]={active:e.def>0, weight:e.def}; });
 
@@ -731,107 +757,132 @@ function blendReturn(phase){
   let r = 0;
   etfs.forEach(e=>{
     const key = TYPE_RET_MAP[e.type]||'retEq';
-    r += (etfState[e.id].weight/tot)*(phase[key]||0);
+    r += (etfState[e.id].weight/tot)*((phase[key]||0)+pwAdj(e.type,phase));
   });
   return r;
 }
 
-function smiScore(snb,inf,chf,risk=3){
+function smiScore(snb,inf,chf,risk=3,thr=1.2){
   const rr = snb - inf;
-  const rrS = rr>1.2?Math.min(40,Math.round((rr-1.2)*25)):0;
+  const rrS = rr>thr?Math.min(40,Math.round((rr-thr)*25)):0;
   const chfS = chf<0.93?Math.round((0.93-chf)*400):0;
   const riskS = Math.round(risk*4);
   return Math.min(100,rrS+chfS+riskS);
 }
 
 /* ── BUILD PATH ── */
-function buildPath(sc, kap, entn, tax, speed){
-  const path=[{yr:2024,val:kap}];
-  let val=kap;
-  let yr=2024;
-  const ter=weightedTER();
-  const phases = sc.single ? [{...sc.phases[0],dur:parseInt(document.getElementById('sl-hor').value)}] : sc.phases;
-  phases.forEach(ph=>{
-    const actualDur=ph.dur/speed;
-    const months=Math.max(1,Math.round(actualDur*12));
-    const r=blendReturn(ph);
-    const netR=r-ter-tax/100;
-    const mRet=Math.pow(1+netR,1/12)-1;
-    const mEntn=entn/12;
-    for(let m=0;m<months;m++){
-      val=Math.max(0,val*(1+mRet)-mEntn);
-      yr+=1/12;
-      if(m%3===2||m===months-1) path.push({yr,val});
-    }
+const START_YEAR = 2026;
+Object.keys(SCENARIOS).forEach(k=>{ SCENARIOS[k].key=k; });
+// Annahme: Volatilität je Anlageklasse (p.a.), Diversifikationsfaktor
+const TYPE_VOL = { eq:.15, bond:.06, corp:.07, re:.17, ch:.12, em:.20, gold:.15 };
+const DIVERS = 0.85;
+// Szenariospezifischer Inflationsaufschlag je Phase (Prozentpunkte auf den CPI-Regler)
+const INF_ADD = { basis:[0,0,0,0], softl:[.3,0,0,0], zins:[1.5,.5,0,0], stagfl:[3,2,1,0], krise:[.5,-.5,0,0], chf:[-.8,-.3,0,0] };
+
+function horizonYears(){ return parseInt(document.getElementById('sl-hor').value); }
+function curInf(){ return parseFloat(document.getElementById('sl-inf').value); }
+// Erholungsgeschwindigkeit wirkt nur auf Stabilisierung (1) und Erholung (2)
+function phaseDur(ph,i,speed){ return (i===1||i===2) ? ph.dur/speed : ph.dur; }
+
+// Alle Szenarien laufen exakt über den gewählten Horizont: zu kurze Pfade werden mit
+// der Normalisierungsrendite verlängert, zu lange abgeschnitten.
+function schedule(sc,speed){
+  const H=horizonYears()*12;
+  if(sc.single) return [{ph:sc.phases[0],idx:0,months:H,crisis:false}];
+  const out=[]; let used=0;
+  sc.phases.forEach((ph,i)=>{
+    let m=Math.max(1,Math.round(phaseDur(ph,i,speed)*12));
+    if(used+m>H) m=H-used;
+    if(m>0){ out.push({ph,idx:i,months:m,crisis:i===0}); used+=m; }
   });
-  return path;
+  if(used<H){ const li=sc.phases.length-1; out.push({ph:sc.phases[li],idx:li,months:H-used,crisis:false}); }
+  return out;
 }
 
+function blendVol(){
+  const etfs=activeETFs(), tot=totalWeight();
+  if(!tot) return 0;
+  let v=0;
+  etfs.forEach(e=>{ v+=(etfState[e.id].weight/tot)*(TYPE_VOL[e.type]||.15); });
+  return v*DIVERS*pwVolF();
+}
+
+// Monatliche Simulation. o: kap, entn, entnShare, tax, ter, retFn(ph), vol, seed, infBase, scKey
+function runPath(sched,o){
+  let val=o.kap, m=0, defl=1;
+  const pts=[{yr:START_YEAR,val,defl:1}];
+  let seed=(o.seed||1)>>>0;
+  const rng=()=>{ seed=(Math.imul(seed,1664525)+1013904223)>>>0; return (seed+1)/4294967297; };
+  const gauss=()=>Math.sqrt(-2*Math.log(rng()))*Math.cos(2*Math.PI*rng());
+  const total=sched.reduce((s,x)=>s+x.months,0);
+  const infAdd=INF_ADD[o.scKey]||[0,0,0,0];
+  const entnM=(o.entn||0)*(o.entnShare||1)/12;
+  sched.forEach(seg=>{
+    const netR=o.retFn(seg.ph)-o.ter-o.tax/100;
+    const mRet=Math.pow(1+netR,1/12)-1;
+    const mVol=(o.vol||0)*(seg.crisis?1.4:1)/Math.sqrt(12);
+    const mInf=Math.pow(1+((o.infBase||0)+(infAdd[seg.idx]||0))/100,1/12)-1;
+    for(let i=0;i<seg.months;i++){
+      const r=mRet+(mVol?mVol*gauss():0);
+      val=Math.max(0,val*(1+Math.max(-0.95,r))-entnM);
+      defl*=1+mInf; m++;
+      if(m%3===0||m===total) pts.push({yr:START_YEAR+m/12,val,defl});
+    }
+  });
+  return pts;
+}
+
+function buildPath(sc,kap,entn,tax,speed){
+  return runPath(schedule(sc,speed),{kap,entn,tax,ter:weightedTER(),retFn:blendReturn,vol:0,infBase:curInf(),scKey:sc.key});
+}
+
+const _simCache=new Map();
+function simKey(sc,kap,entn,tax,speed){
+  return [sc.key,kap,entn,tax,speed,horizonYears(),curInf(),activeETFs().map(e=>e.id+':'+etfState[e.id].weight).join(',')+'|'+pwSig()].join('|');
+}
 function simBand(sc,kap,entn,tax,speed){
-  const N=60;
-  const paths=[];
-  const phases=sc.single?[{...sc.phases[0],dur:parseInt(document.getElementById('sl-hor').value)}]:sc.phases;
+  const key=simKey(sc,kap,entn,tax,speed);
+  if(_simCache.has(key)) return _simCache.get(key);
+  const N=100, ter=weightedTER(), vol=blendVol(), sched=schedule(sc,speed), paths=[];
   for(let run=0;run<N;run++){
-    let val=kap,yr=2024;
-    const p=[{yr,val}];
-    const ter=weightedTER();
-    let seed=42+run*7919;
-    function rng(){seed=(seed*1664525+1013904223)&0xffffffff;return(seed>>>0)/0xffffffff;}
-    phases.forEach(ph=>{
-      const ad=ph.dur/speed;
-      const months=Math.max(1,Math.round(ad*12));
-      const baseR=blendReturn(ph);
-      const vol=Math.abs(baseR)*0.5+0.04;
-      for(let m=0;m<months;m++){
-        const r=baseR+(rng()-0.5)*vol*2;
-        const netR=r-ter-tax/100;
-        val=Math.max(0,val*(1+Math.pow(1+netR,1/12)-1)-entn/12);
-        yr+=1/12;
-        if(m%3===2||m===months-1) p.push({yr,val});
-      }
-    });
-    paths.push(p);
+    paths.push(runPath(sched,{kap,entn,tax,ter,retFn:blendReturn,vol,seed:42+run*7919,infBase:curInf(),scKey:sc.key}));
   }
-  const len=Math.min(...paths.map(p=>p.length));
-  const med=[],p10=[],p90=[];
+  const len=paths[0].length, med=[], p10=[], p90=[], mean=[];
   for(let i=0;i<len;i++){
     const vals=paths.map(p=>p[i].val).sort((a,b)=>a-b);
-    med.push({yr:paths[0][i].yr,val:vals[Math.floor(N*0.5)]});
-    p10.push({yr:paths[0][i].yr,val:vals[Math.floor(N*0.1)]});
-    p90.push({yr:paths[0][i].yr,val:vals[Math.floor(N*0.9)]});
+    const yr=paths[0][i].yr, defl=paths[0][i].defl;
+    med.push({yr,defl,val:vals[Math.floor(N*0.5)]});
+    p10.push({yr,defl,val:vals[Math.floor(N*0.1)]});
+    p90.push({yr,defl,val:vals[Math.floor(N*0.9)]});
+    mean.push({yr,defl,val:vals.reduce((a,b)=>a+b,0)/N});
   }
-  return{med,p10,p90};
+  const res={med,p10,p90,mean};
+  if(_simCache.size>300) _simCache.clear();
+  _simCache.set(key,res);
+  return res;
 }
 
 /* ── WAHRSCHEINLICHKEITSGEWICHTETER ERWARTUNGSPFAD ──
-   Mischt alle Szenarien mit ihrer aktuellen Eintretenswahrscheinlichkeit.
-   Beantwortet: "Wie entwickelt sich mein Vermögen VORAUSSICHTLICH?" —
-   im Gegensatz zur bedingten Einzelszenario-Ansicht ("FALLS X eintritt"). */
+   Mischt die Mittelwerte aller Szenarien mit ihrer aktuellen Eintretenswahrscheinlichkeit (Erwartungswert).
+   Alle Szenarien laufen über denselben Horizont (siehe schedule). */
 function expectedPath(kap,entn,tax,speed){
   const probs=scenarioProbabilities();
+  const keys=Object.keys(SCENARIOS);
   const bands={};
-  let maxLen=0;
-  Object.keys(SCENARIOS).forEach(k=>{
-    bands[k]=simBand(SCENARIOS[k],kap,entn,tax,speed).med;
-    maxLen=Math.max(maxLen,bands[k].length);
-  });
+  keys.forEach(k=>{ bands[k]=simBand(SCENARIOS[k],kap,entn,tax,speed).mean; });
+  const len=bands[keys[0]].length;
   const exp=[], expP10=[], expP90=[];
-  for(let i=0;i<maxLen;i++){
-    let wSum=0, wVal=0, wP10=0, wP90=0, yr=2024;
-    Object.keys(SCENARIOS).forEach(k=>{
-      const band=bands[k];
-      const pt=band[Math.min(i,band.length-1)];
-      const w=probs[k];
-      wSum+=w; wVal+=w*pt.val; yr=pt.yr;
+  for(let i=0;i<len;i++){
+    let wSum=0,wVal=0,wDef=0,lo=Infinity,hi=-Infinity;
+    const yr=bands[keys[0]][i].yr;
+    keys.forEach(k=>{
+      const pt=bands[k][i], w=probs[k];
+      wSum+=w; wVal+=w*pt.val; wDef+=w*pt.defl;
+      lo=Math.min(lo,pt.val); hi=Math.max(hi,pt.val);
     });
-    // Spannbreite über Szenarien: bestes vs. schlechtestes gewichtetes Ergebnis
-    const vals=Object.keys(SCENARIOS).map(k=>{
-      const band=bands[k];
-      return band[Math.min(i,band.length-1)].val;
-    }).sort((a,b)=>a-b);
-    exp.push({yr,val:wVal/wSum});
-    expP10.push({yr,val:vals[0]});           // schlechtestes Szenario = untere Grenze
-    expP90.push({yr,val:vals[vals.length-1]}); // bestes Szenario = obere Grenze
+    exp.push({yr,val:wVal/wSum,defl:wDef/wSum});
+    expP10.push({yr,val:lo});
+    expP90.push({yr,val:hi});
   }
   return{exp,expP10,expP90,probs};
 }
@@ -872,54 +923,50 @@ function renderETFList(){
         <input class="etf-wt-input" type="number" min="0" max="100" step="1" value="${s.weight}"
           ${s.active?'':'disabled'}
           onclick="event.stopPropagation()"
-          oninput="etfState['${e.id}'].weight=Math.max(0,Math.min(100,+this.value));go()">
+          oninput="etfState['${e.id}'].weight=Math.max(0,Math.min(100,+this.value));keepList=true;go()">
         <span class="etf-wt">%</span>
       </div>`;
     el.appendChild(div);
   });
+  updateWeightWarn();
+}
+function updateWeightWarn(){
   const tot=totalWeight();
   const warn=document.getElementById('wt-warn');
   if(Math.abs(tot-100)>0.5){
     warn.style.display='block';
-    warn.textContent=`Summe: ${fmt(tot,1)}% — bitte auf 100% anpassen`;
+    warn.textContent=`Summe: ${fmt(tot,1)}% — wird für die Berechnung auf 100% normiert`;
   } else { warn.style.display='none'; }
 }
 
 function renderKPIs(sc,kap,entn,tax,speed){
-  const {med,p10}=simBand(sc,kap,entn,tax,speed);
+  const {med}=simBand(sc,kap,entn,tax,speed);
   const finalV=med[med.length-1].val;
   const minV=Math.min(...med.map(p=>p.val));
   const minYr=med.find(p=>p.val===minV)?.yr.toFixed(1)||'—';
-
-  let recYr=null;
-  let below=false;
-  for(const p of med){if(p.val<kap)below=true;if(below&&p.val>=kap){recYr=(p.yr-2024).toFixed(1);break;}}
+  const rec=trueRecoveryYears(sc,kap,entn,tax,speed);
 
   document.getElementById('kv-start').textContent=fmtCHF(kap);
   document.getElementById('kv-end').textContent=fmtCHF(finalV);
   document.getElementById('kv-end-sub').textContent=fmtPct((finalV-kap)/kap)+' gesamt';
-  const eKpi=document.getElementById('kpi-end');
-  eKpi.className='kpi'+(finalV>=kap?' pos':' neg');
+  document.getElementById('kpi-end').className='kpi'+(finalV>=kap?' pos':' neg');
 
   document.getElementById('kv-min').textContent=fmtCHF(minV);
   document.getElementById('kv-min-sub').textContent=`~${minYr} · ${fmtPct((minV-kap)/kap)}`;
   document.getElementById('kpi-min').className='kpi'+(minV>=kap?' pos':' neg');
 
-  document.getElementById('kv-rec').textContent=recYr?recYr+' J.':'kein Unterschr.';
+  document.getElementById('kv-rec').textContent=rec===0?'kein Unterschr.':(rec>=20?'> 20 J.':rec.toFixed(1)+' J.');
   document.getElementById('kv-ter').textContent=(weightedTER()*100).toFixed(2)+'%';
 
-  // Erwartete Rendite p.a. — aus dem wahrscheinlichkeitsgewichteten Erwartungspfad,
-  // ohne Entnahme gerechnet (reine Portfolio-Rendite, nicht durch Cashflows verzerrt)
-  const hor=parseInt(document.getElementById('sl-hor').value);
+  // Erwartete Rendite p.a.: wahrscheinlichkeitsgewichteter Erwartungspfad ohne Entnahme,
+  // real mit dem szenariogewichteten Preisniveau
+  const hor=horizonYears();
   const {exp}=expectedPath(kap,0,tax,speed);
-  const finalE=exp[exp.length-1].val;
-  const annExp=Math.pow(finalE/kap,1/hor)-1;
-  const inf=parseFloat(document.getElementById('sl-inf').value)/100;
-  const realExp=(1+annExp)/(1+inf)-1;
-  const exEl=document.getElementById('kv-exret');
-  exEl.textContent=fmtPct(annExp);
-  const exKpi=document.getElementById('kpi-exret');
-  exKpi.className='kpi'+(annExp>=0?' pos':' neg');
+  const last=exp[exp.length-1];
+  const annExp=Math.pow(last.val/kap,1/hor)-1;
+  const realExp=Math.pow((last.val/kap)/last.defl,1/hor)-1;
+  document.getElementById('kv-exret').textContent=fmtPct(annExp);
+  document.getElementById('kpi-exret').className='kpi'+(annExp>=0?' pos':' neg');
   document.getElementById('kv-exret-sub').textContent=`nominal · real ${fmtPct(realExp)}`;
 }
 
@@ -930,7 +977,7 @@ function renderPhases(sc,speed){
   sc.phases.forEach((ph,i)=>{
     if(sc.single&&i>0)return;
     const r=blendReturn(ph);
-    const dur=sc.single?(+document.getElementById('sl-hor').value):ph.dur/speed;
+    const dur=sc.single?horizonYears():phaseDur(ph,i,speed);
     const div=document.createElement('div');
     div.className='phase-card';
     div.innerHTML=`
@@ -974,14 +1021,15 @@ function renderMainChart(sc,kap,entn,tax,speed){
       {label:'P90 (optimistisch)',data:p90.map(p=>Math.round(p.val)),borderColor:color+'55',borderWidth:0,pointRadius:0,tension:0.4,fill:'+1'},
       {label:'P10 (pessimistisch)',data:p10.map(p=>Math.round(p.val)),borderColor:color+'55',backgroundColor:color+'18',borderWidth:0,pointRadius:0,tension:0.4,fill:false},
       {label:'Startkapital',data:Array(med.length).fill(kap),borderColor:'#6b7280',borderWidth:1,borderDash:[3,4],pointRadius:0},
-      {label:'Basis-Pfad',data:med.map(p=>Math.round(kap*Math.pow(1.065,p.yr-2024))),borderColor:'#4b5563',borderWidth:1,borderDash:[6,4],pointRadius:0},
+      {label:'Basis-Pfad',data:med.map(p=>Math.round(kap*Math.pow(1.065,p.yr-START_YEAR))),borderColor:'#4b5563',borderWidth:1,borderDash:[6,4],pointRadius:0},
     ];
     legHTML=`<span class="leg-i"><span class="leg-sq" style="background:${color}"></span>Median (falls ${SCENARIOS[activeSc].name} eintritt)</span>
     <span class="leg-i"><span class="leg-sq" style="background:${color};opacity:.3"></span>P10–P90 Bandbreite</span>
     <span class="leg-i"><span class="leg-dash" style="border-color:#6b7280"></span>Startkapital</span>
     <span class="leg-i"><span class="leg-dash" style="border-color:#4b5563"></span>Basis-Pfad 6.5% p.a.</span>`;
   } else if(activeTab==='rendite'){
-    const path=buildPath(sc,kap,entn,tax,speed);
+    const path=buildPath(sc,kap,0,tax,speed);
+    labelSource=path.slice(1);
     const annRets=[];
     let prev=kap;
     path.forEach((p,i)=>{if(i===0)return;annRets.push(parseFloat(((p.val/prev-1)*100).toFixed(2)));prev=p.val;});
@@ -992,34 +1040,29 @@ function renderMainChart(sc,kap,entn,tax,speed){
     legHTML=`<span class="leg-i"><span class="leg-sq" style="background:${color}"></span>Quartalsrendite</span>`;
   } else if(activeTab==='asset'){
     const etfs=activeETFs(); const tot=totalWeight();
+    const sched=schedule(sc,speed);
     datasets=etfs.map(e=>{
       const wt=etfState[e.id].weight/tot;
       const key=TYPE_RET_MAP[e.type]||'retEq';
-      const ph=sc.single?sc.phases[0]:sc.phases[0];
-      let val=kap*wt,yr=2024;
-      const pts=[{yr,val}];
-      const phases=sc.single?[{...ph,dur:+document.getElementById('sl-hor').value}]:sc.phases;
-      phases.forEach(p=>{
-        const ad=p.dur/speed;const m=Math.max(1,Math.round(ad*12));
-        const r=p[key]||0;const netR=r-e.ter-tax/100;const mR=Math.pow(1+netR,1/12)-1;
-        for(let mi=0;mi<m;mi++){val=Math.max(0,val*(1+mR)-entn/12*wt);yr+=1/12;if(mi%3===2||mi===m-1)pts.push({yr,val});}
-      });
+      const pts=runPath(sched,{kap:kap*wt,entn,entnShare:wt,tax,ter:e.ter,retFn:ph=>(ph[key]||0)+pwAdj(e.type,ph),vol:0,infBase:curInf(),scKey:sc.key});
       return{label:`${e.ticker} (${(wt*100).toFixed(0)}%)`,data:pts.map(p=>Math.round(p.val)),borderColor:e.color,backgroundColor:e.color+'22',borderWidth:2,pointRadius:0,tension:0.35,fill:true};
     });
+    labelSource=buildPath(sc,kap,entn,tax,speed);
     legHTML=etfs.map(e=>`<span class="leg-i"><span class="leg-sq" style="background:${e.color}"></span>${e.ticker}</span>`).join('');
   } else {
-    const inf=parseFloat(document.getElementById('sl-inf').value)/100;
-    const realMed=med.map(p=>({yr:p.yr,val:Math.round(p.val/Math.pow(1+inf,p.yr-2024))}));
-    const realP10=p10.map(p=>({yr:p.yr,val:Math.round(p.val/Math.pow(1+inf,p.yr-2024))}));
-    const realP90=p90.map(p=>({yr:p.yr,val:Math.round(p.val/Math.pow(1+inf,p.yr-2024))}));
+    const toReal=a=>a.map(p=>({yr:p.yr,val:Math.round(p.val/p.defl)}));
+    const realMed=toReal(med), realP10=toReal(p10), realP90=toReal(p90);
     datasets=[
       {label:'Realwert Median',data:realMed.map(p=>p.val),borderColor:color,borderWidth:2.5,pointRadius:0,tension:0.4,fill:false},
       {label:'P90',data:realP90.map(p=>p.val),borderColor:color+'44',borderWidth:0,pointRadius:0,tension:0.4,fill:'+1'},
       {label:'P10',data:realP10.map(p=>p.val),borderColor:color+'44',backgroundColor:color+'15',borderWidth:0,pointRadius:0,tension:0.4,fill:false},
       {label:'Kaufkraft Startkapital',data:med.map(p=>Math.round(kap)),borderColor:'#6b7280',borderWidth:1,borderDash:[3,4],pointRadius:0},
     ];
-    legHTML=`<span class="leg-i"><span class="leg-sq" style="background:${color}"></span>Realwert (nach ${(inf*100).toFixed(1)}% Inflation)</span><span class="leg-i"><span class="leg-sq" style="background:${color};opacity:.3"></span>Bandbreite P10–P90</span>`;
+    const endDefl=med[med.length-1].defl, horN=horizonYears();
+    const infAvg=(Math.pow(endDefl,1/horN)-1)*100;
+    legHTML=`<span class="leg-i"><span class="leg-sq" style="background:${color}"></span>Realwert (Ø ${infAvg.toFixed(1)}% Inflation in diesem Szenario)</span><span class="leg-i"><span class="leg-sq" style="background:${color};opacity:.3"></span>Bandbreite P10–P90</span>`;
   }
+
 
   const labels=labelSource.map(p=>p.yr.toFixed(1).replace(/\.0$/,''));
   const yFmt=v=>v>=1e6?(v/1e6).toFixed(2)+' Mio.':(v/1000).toFixed(0)+'K';
@@ -1048,7 +1091,7 @@ function renderMainChart(sc,kap,entn,tax,speed){
     const finalWorst=expP10[expP10.length-1].val;
     const minE=Math.min(...exp.map(p=>p.val));
     const negProb=(probs.zins+probs.stagfl+probs.krise+probs.chf)*100;
-    const annE=Math.pow(finalE/kap,1/parseInt(horTxt))-1;
+    const e0=expectedPath(kap,0,tax,speed).exp; const annE=Math.pow(e0[e0.length-1].val/kap,1/parseInt(horTxt))-1;
     document.getElementById('ins-main').innerHTML=
       `<b>Erwartete Rendite:</b> ${fmtPct(annE)} p.a. (gewichtet über alle Szenarien) → Erwartungswert nach ${horTxt} Jahren: CHF ${fmtCHF(finalE)} (${fmtPct((finalE-kap)/kap)} gesamt). Keine garantierte Entwicklung. `+
       `<b>Spannbreite:</b> im günstigsten Szenario CHF ${fmtCHF(finalBest)}, im ungünstigsten CHF ${fmtCHF(finalWorst)}. `+
@@ -1058,14 +1101,13 @@ function renderMainChart(sc,kap,entn,tax,speed){
     const finalV=med[med.length-1].val;
     const minV=Math.min(...med.map(p=>p.val));
     const minYr=med.find(p=>p.val===minV)?.yr.toFixed(1)||'—';
-    let recYr=null; let below=false;
-    for(const p of med){if(p.val<kap)below=true;if(below&&p.val>=kap){recYr=(p.yr-2024).toFixed(1);break;}}
+    const recN=trueRecoveryYears(sc,kap,entn,tax,speed);
     const condPrefix = (activeTab==='pfad')?`<b>Bedingte Analyse — falls "${SCENARIOS[activeSc].name}" eintritt:</b> `:'';
     document.getElementById('ins-main').innerHTML=
       condPrefix+
       `Endwert nach ${horTxt} Jahren: CHF ${fmtCHF(finalV)} (${fmtPct((finalV-kap)/kap)}). `+
       `Tiefpunkt: CHF ${fmtCHF(minV)} (~${minYr}). `+
-      (recYr?`Rückkehr auf Startkapital: ~${recYr} Jahre. `:minV>=kap?'Startkapital nicht unterschritten. ':'')+
+      (recN>=20?'Keine Rückkehr auf das Startkapital innerhalb von 20 Jahren. ':recN>0?`Rückkehr auf Startkapital: ~${recN.toFixed(1)} Jahre. `:'Startkapital nicht unterschritten. ')+
       `TER-Kosten: ${terPct}% p.a. = CHF ${fmtCHF(kap*weightedTER())} im ersten Jahr.`+
       (entn>0?` <b>Entnahme</b> CHF ${fmtCHF(entn)}/J. = ${((entn/kap)*100).toFixed(1)}% des Kapitals (4%-Regel: CHF ${fmtCHF(kap*.04)}).`:'');
   }
@@ -1077,7 +1119,7 @@ function renderCompare(kap,entn,tax,speed){
   const colors=keys.map(k=>SCENARIOS[k].color);
 
   const losses=keys.map(k=>{
-    const{med}=simBand(SCENARIOS[k],kap,0,tax,speed);
+    const{med}=simBand(SCENARIOS[k],kap,entn,tax,speed);
     const minV=Math.min(...med.map(p=>p.val));
     return parseFloat(((kap-minV)/kap*100).toFixed(1));
   });
@@ -1089,7 +1131,7 @@ function renderCompare(kap,entn,tax,speed){
   const ctx2=document.getElementById('cLoss').getContext('2d');
   if(charts.loss) charts.loss.destroy();
   charts.loss=new Chart(ctx2,{type:'bar',data:{labels:names,datasets:[{label:'Verlust %',data:losses,backgroundColor:colors.map(c=>c+'99'),borderColor:colors,borderWidth:1,borderRadius:4}]},
-    options:{responsive:true,maintainAspectRatio:false,indexAxis:'y',plugins:{legend:{display:false}},scales:{x:{grid:{color:'rgba(255,255,255,0.04)'},ticks:{color:'#6b7280',font:{size:9},callback:v=>v+'%'},max:45},y:{grid:{display:false},ticks:{color:'#9ca3af',font:{size:9}}}}}});
+    options:{responsive:true,maintainAspectRatio:false,indexAxis:'y',plugins:{legend:{display:false}},scales:{x:{grid:{color:'rgba(255,255,255,0.04)'},ticks:{color:'#6b7280',font:{size:9},callback:v=>v+'%'},max:Math.max(45,Math.ceil(Math.max(...losses)/5)*5)},y:{grid:{display:false},ticks:{color:'#9ca3af',font:{size:9}}}}}});
 
   const ctx3=document.getElementById('cRec').getContext('2d');
   if(charts.rec) charts.rec.destroy();
@@ -1098,35 +1140,22 @@ function renderCompare(kap,entn,tax,speed){
     options:{responsive:true,maintainAspectRatio:false,indexAxis:'y',plugins:{legend:{display:false},tooltip:{callbacks:{label:i=>i.raw>=20?'> 20 J. (keine Erholung)':i.raw===0?'kein Unterschreiten':i.raw.toFixed(1)+' J.'}}},scales:{x:{grid:{color:'rgba(255,255,255,0.04)'},ticks:{color:'#6b7280',font:{size:9},callback:v=>v+'J.'},max:recMax,title:{display:true,text:'Jahre bis Startkapital wieder erreicht',color:'#6b7280',font:{size:9}}},y:{grid:{display:false},ticks:{color:'#9ca3af',font:{size:9}}}}}});
 }
 
-/* Echte Erholungsdauer in Jahren: durchläuft die Szenario-Phasen (Median-Renditen),
-   und falls das Kapital am Ende der Phasen noch unter dem Start liegt, rechnet es
-   mit der Normalisierungs-Rendite (letzte Phase) monatlich weiter, bis das
-   Startkapital wieder erreicht ist. Obergrenze: 20 Jahre. */
+/* Erholungsdauer in Jahren: deterministischer Pfad über den Horizont (Median-Renditen);
+   liegt das Kapital danach noch unter dem Start, wird mit der Normalisierungsrendite
+   monatlich weitergerechnet, bis das Startkapital erreicht ist. Obergrenze: 20 Jahre. */
 function trueRecoveryYears(sc,kap,entn,tax,speed){
-  const ter=weightedTER();
-  const phases=sc.single?[{...sc.phases[0],dur:parseInt(document.getElementById('sl-hor').value)}]:sc.phases;
-  let val=kap, t=0, below=false, recovered=null;
-  const mEntn=entn/12;
-  // 1) Phasen durchlaufen
-  for(const ph of phases){
-    const months=Math.max(1,Math.round((ph.dur/speed)*12));
-    const mRet=Math.pow(1+(blendReturn(ph)-ter-tax/100),1/12)-1;
-    for(let m=0;m<months;m++){
-      val=Math.max(0,val*(1+mRet)-mEntn);
-      t+=1/12;
-      if(val<kap) below=true;
-      if(below && val>=kap && recovered===null) recovered=t;
-    }
+  const pts=buildPath(sc,kap,entn,tax,speed);
+  let below=false;
+  for(const p of pts){
+    if(p.val<kap) below=true;
+    else if(below) return parseFloat((p.yr-START_YEAR).toFixed(1));
   }
-  if(recovered!==null) return parseFloat(recovered.toFixed(1));
-  if(!below) return 0;                       // nie unter Start gefallen
-  // 2) Mit Normalisierungs-Rendite weiterrechnen bis Erholung oder 20 J.
-  const normPh=phases[phases.length-1];
-  const mRet=Math.pow(1+(blendReturn(normPh)-ter-tax/100),1/12)-1;
-  while(t<20 && val<kap){
-    val=Math.max(0,val*(1+mRet)-mEntn);
-    t+=1/12;
-  }
+  if(!below) return 0;
+  const sched=schedule(sc,speed);
+  const lastPh=sched[sched.length-1].ph;
+  const mRet=Math.pow(1+(blendReturn(lastPh)-weightedTER()-tax/100),1/12)-1;
+  let val=pts[pts.length-1].val, t=horizonYears();
+  while(t<20 && val<kap){ val=Math.max(0,val*(1+mRet)-entn/12); t+=1/12; }
   return val>=kap?parseFloat(t.toFixed(1)):20;
 }
 
@@ -1136,7 +1165,7 @@ function renderSMI(){
   const chf=parseFloat(document.getElementById('sl-chf').value);
 
   const smiS=smiScore(snb,inf,chf,3);
-  const spiS=Math.min(100,Math.round(smiS*0.95+2));
+  const spiS=smiScore(snb,inf,chf,3,1.4);
   const rr=(snb-inf).toFixed(2);
 
   function scoreColor(s){return s<20?'#34d399':s<55?'#fbbf24':'#f87171';}
@@ -1149,7 +1178,7 @@ function renderSMI(){
         <span style="font-size:13px;font-weight:600">SMI</span>
         <span style="font-size:18px;font-weight:600;color:${scoreColor(smiS)};font-variant-numeric:tabular-nums">${smiS}/100</span>
       </div>
-      <div style="font-size:10px;color:#6b7280">Stand ~14'302 (17.8.26)</div>
+      <div style="font-size:10px;color:#6b7280">Indexstand ~14'302 (17.8.26, nicht aktualisiert)</div>
       ${bar(smiS,scoreColor(smiS))}
       <div style="font-size:11px;font-weight:500;color:${scoreColor(smiS)}">${scoreLabel(smiS)}</div>
       <div style="font-size:10px;color:#6b7280;margin-top:6px">Realzins CH: ${rr}%<br>EUR/CHF: ${chf.toFixed(3)}<br>Schwelle: 1.2% Realzins</div>
@@ -1159,7 +1188,7 @@ function renderSMI(){
         <span style="font-size:13px;font-weight:600">SPI</span>
         <span style="font-size:18px;font-weight:600;color:${scoreColor(spiS)};font-variant-numeric:tabular-nums">${spiS}/100</span>
       </div>
-      <div style="font-size:10px;color:#6b7280">Stand ~20'181 (17.8.26)</div>
+      <div style="font-size:10px;color:#6b7280">Indexstand ~20'181 (17.8.26, nicht aktualisiert)</div>
       ${bar(spiS,scoreColor(spiS))}
       <div style="font-size:11px;font-weight:500;color:${scoreColor(spiS)}">${scoreLabel(spiS)}</div>
       <div style="font-size:10px;color:#6b7280;margin-top:6px">Inkl. Small/Mid Caps<br>CHF-Malus aktiv: ${chf<0.93?'ja (+'+Math.round((0.93-chf)*400)+' pts)':'nein'}<br>Schwelle: 1.4% Realzins</div>
@@ -1172,7 +1201,7 @@ function renderSMI(){
    downside risks from Middle East conflict, inflation ticking up then declining.
    Base rates (12-month horizon) reflect consensus: soft landing most likely,
    stagflation elevated due to energy shock, deep crisis low but non-trivial. */
-const BASE_PRIORS = { softl:0.34, basis:0.26, zins:0.16, stagfl:0.14, krise:0.06, chf:0.04 };
+const BASE_PRIORS = { softl:0.30, basis:0.24, zins:0.16, stagfl:0.20, krise:0.06, chf:0.04 }; // Dez 2026: Energieschock Hormuz erhöht Stagflation (Annahme)
 
 function scenarioProbabilities(){
   const snb=parseFloat(document.getElementById('sl-snb').value);
@@ -1185,7 +1214,7 @@ function scenarioProbabilities(){
   let p = {...BASE_PRIORS};
 
   // Higher inflation raises stagflation & zins, lowers soft landing
-  const infDev = inf - 0.4;           // baseline CH CPI 0.4%
+  const infDev = inf - 0.8;           // baseline CH CPI 0.8% (Sept 2026)
   if(infDev > 0){
     p.stagfl *= (1 + infDev*0.55);
     p.zins   *= (1 + infDev*0.35);
@@ -1200,7 +1229,7 @@ function scenarioProbabilities(){
   if(snbDev > 0){ p.zins *= (1 + snbDev*0.5); p.softl *= Math.max(0.3,1-snbDev*0.15); }
 
   // Strong CHF (low EUR/CHF) raises CHF-shock probability
-  const chfDev = 0.938 - chf;         // positive = stronger franc
+  const chfDev = 0.94 - chf;          // positive = stronger franc
   if(chfDev > 0){ p.chf *= (1 + chfDev*8); p.krise *= (1 + chfDev*3); }
 
   // High Fed rate + high EZB = tighter global conditions, raises crisis/zins
@@ -1210,6 +1239,15 @@ function scenarioProbabilities(){
   // Very low rates + low inflation = benign, boost soft landing & basis
   if(inf < 1 && snb < 0.5 && fed < 4){ p.softl *= 1.2; p.basis *= 1.15; }
 
+  // Machtblöcke: Kanäle, die nicht über die Makro-Regler laufen (Energie, Lieferketten, Risk-off, Wachstum)
+  const pdt=pwDt();
+  if(pdt){
+    const pos=x=>Math.max(0,x);
+    p.stagfl*=1+.6*pos(pdt[0])+.4*pos(pdt[5]);
+    p.krise *=1+.8*pos(pdt[3]);
+    p.chf   *=1+.5*pos(pdt[3]);
+    p.softl *=Math.max(.3,1-.3*pos(pdt[2]))*(1+.2*pos(-pdt[2]));
+  }
   // Normalize to 100%
   const sum = Object.values(p).reduce((a,b)=>a+b,0);
   Object.keys(p).forEach(k=>p[k]=p[k]/sum);
@@ -1259,7 +1297,7 @@ function renderProbabilities(){
       parts.push(fed2>4.5?`Fed noch restriktiv (${fed2.toFixed(2)}%)`:'globale Zinsen fallend');
     } else if(k==='stagfl'){
       parts.push(inf2>3?`hohe Inflation (${inf2.toFixed(1)}%) erhöht Stagflationsgefahr deutlich`:`Inflation ${inf2.toFixed(1)}% derzeit zu tief für Stagflation`);
-      parts.push('Nahost-Energiepreisrisiko hält Grundgewicht erhöht');
+      parts.push('Hormuz-Energieschock 2026 ist real, Grundgewicht erhöht');
     } else if(k==='krise'){
       parts.push(fed2>5?`sehr restriktive Fed (${fed2.toFixed(2)}%) erhöht Schockrisiko`:'kein akuter Stressindikator aktiv');
       parts.push('Basisrate für exogene Schocks bleibt strukturell bei ~5–6%');
@@ -1349,6 +1387,8 @@ function opBlendVol(){
   return wSum*0.82;
 }
 
+function opNetRet(tax){ return opBlendReturn()-0.0028-tax/100; }
+
 function refreshOpDate(){
   const d=new Date();
   const opts={day:'2-digit',month:'long',year:'numeric'};
@@ -1361,7 +1401,8 @@ function renderOutperformance(){
   const opRet=opBlendReturn();
   const opVol=opBlendVol();
   const netOpRet=opRet-0.0028-tax/100; // gewichteter TER ~0.28%
-  const excess=netOpRet-GPFG_EXP_RET;
+  const gpfgNet=GPFG_EXP_RET-tax/100;
+  const excess=netOpRet-gpfgNet;
 
   // Max drawdown Schätzung: ~2.2× Jahresvola im schweren Stressfall
   const maxDD=opVol*2.2;
@@ -1369,7 +1410,7 @@ function renderOutperformance(){
   document.getElementById('op-ret').textContent=(netOpRet*100).toFixed(1)+'%';
   document.getElementById('op-vs').textContent=(excess>=0?'+':'')+(excess*100).toFixed(1)+'%';
   document.getElementById('op-vs').style.color=excess>=0?'#34d399':'#f87171';
-  document.getElementById('op-vs-sub').textContent=`vs. GPFG ${(GPFG_EXP_RET*100).toFixed(1)}% p.a.`;
+  document.getElementById('op-vs-sub').textContent=`vs. GPFG ${(gpfgNet*100).toFixed(1)}% p.a. (nach Steuer/Gebühr)`;
   document.getElementById('op-vol').textContent=(opVol*100).toFixed(1)+'%';
   document.getElementById('op-dd').textContent='−'+(maxDD*100).toFixed(0)+'%';
 
@@ -1402,7 +1443,7 @@ function renderOutperformance(){
   charts.opComp=new Chart(ctx1,{
     type:'bar',
     data:{labels:['Norwegerfonds (GPFG)','Outperformance-Portfolio'],
-      datasets:[{label:'Erw. Rendite p.a.',data:[(GPFG_EXP_RET*100),(netOpRet*100)],backgroundColor:['#4f8ef799','#34d39999'],borderColor:['#4f8ef7','#34d399'],borderWidth:1,borderRadius:6}]},
+      datasets:[{label:'Erw. Rendite p.a.',data:[(gpfgNet*100),(netOpRet*100)],backgroundColor:['#4f8ef799','#34d39999'],borderColor:['#4f8ef7','#34d399'],borderWidth:1,borderRadius:6}]},
     options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{display:false},tooltip:{callbacks:{label:i=>i.raw.toFixed(1)+'% p.a.'}}},
       scales:{x:{grid:{display:false},ticks:{color:'#9ca3af',font:{size:10}}},y:{grid:{color:'rgba(255,255,255,0.04)'},ticks:{color:'#6b7280',font:{size:9},callback:v=>v+'%'},max:8,title:{display:true,text:'Erwartete Rendite p.a.',color:'#6b7280',font:{size:10}}}}}
   });
@@ -1410,8 +1451,8 @@ function renderOutperformance(){
   // Wachstumschart 10 Jahre
   const ctx2=document.getElementById('opGrowthChart').getContext('2d');
   if(charts.opGrowth) charts.opGrowth.destroy();
-  const yrs=Array.from({length:11},(_,i)=>2024+i);
-  const gpfgPath=yrs.map((_,i)=>Math.round(kap*Math.pow(1+GPFG_EXP_RET,i)));
+  const yrs=Array.from({length:11},(_,i)=>START_YEAR+i);
+  const gpfgPath=yrs.map((_,i)=>Math.round(kap*Math.pow(1+gpfgNet,i)));
   const opPath=yrs.map((_,i)=>Math.round(kap*Math.pow(1+netOpRet,i)));
   charts.opGrowth=new Chart(ctx2,{
     type:'line',
@@ -1434,12 +1475,13 @@ function renderOutperformance(){
 }
 
 function switchView(v){
-  ['sim','op','sc'].forEach(id=>{
+  ['sim','op','sc','pw'].forEach(id=>{
     document.getElementById('vt-'+id).classList.toggle('on',v===id);
     document.getElementById('panel-'+id).classList.toggle('on',v===id);
   });
   if(v==='op'){ refreshOpDate(); renderOutperformance(); }
   if(v==='sc'){ renderSchutz(); }
+  if(v==='pw'){ pwBuild(); pwUpdate(); }
 }
 
 /* ══════════════ SCHULDENRESILIENZ-PORTFOLIO ══════════════ */
@@ -1489,8 +1531,16 @@ function scBlendRet(scKey){
   return SC_HOLDINGS.reduce((s,h)=>s+DEBT_SCENARIOS[scKey].ret[h.ticker]*(h.wt/tot),0);
 }
 
-function scExpectedRet(){
-  return scBlendRet('negativ')*0.125 + scBlendRet('neutral')*0.575 + scBlendRet('positiv')*0.275 - 0.0024;
+// Szenariogewichte (Mittelwerte der Spannen 10–15 / 55–60 / 25–30 %), auf 100 % normiert
+const DEBT_P = { negativ:.125, neutral:.575, positiv:.275 };
+function scTER(){
+  const tot=SC_HOLDINGS.reduce((s,h)=>s+h.wt,0);
+  return SC_HOLDINGS.reduce((s,h)=>s+h.ter*h.wt/tot,0);
+}
+function scExpectedRet(tax){
+  const ps=Object.values(DEBT_P).reduce((a,b)=>a+b,0);
+  const gross=Object.keys(DEBT_P).reduce((s,k)=>s+scBlendRet(k)*DEBT_P[k]/ps,0);
+  return gross-scTER()-(tax||0)/100;
 }
 
 function scVol(){
@@ -1510,7 +1560,8 @@ function renderSchutz(){
   const d=new Date();
   document.getElementById('sc-date').textContent='Stand: '+d.toLocaleDateString('de-CH',{day:'2-digit',month:'long',year:'numeric'});
 
-  const ret=scExpectedRet();
+  const tax=parseFloat(document.getElementById('sl-tax').value);
+  const ret=scExpectedRet(tax);
   const vol=scVol();
   const real=(1+ret)/(1+inf/100)-1;
   const dd=vol*1.85;
@@ -1557,8 +1608,8 @@ function renderSchutz(){
     `<thead><tr><th>Ticker</th><th>Fonds</th><th>ISIN</th><th style="text-align:right">TER</th><th style="text-align:right">Erw. Rendite</th><th style="text-align:right">Gewicht</th></tr></thead>
      <tbody>${rows}</tbody>
      <tfoot><tr><td colspan="3" style="padding-top:10px;font-weight:500">Gesamt</td>
-     <td style="text-align:right;padding-top:10px;font-family:var(--mono)">0.24%</td>
-     <td style="text-align:right;padding-top:10px;font-family:var(--mono);font-weight:500;color:#34d399">${(ret*100+0.24).toFixed(1)}%</td>
+     <td style="text-align:right;padding-top:10px;font-family:var(--mono)">${(scTER()*100).toFixed(2)}%</td>
+     <td style="text-align:right;padding-top:10px;font-family:var(--mono);font-weight:500;color:#34d399">${((ret+scTER()+tax/100)*100).toFixed(1)}%</td>
      <td style="text-align:right;padding-top:10px;font-family:var(--mono);font-weight:500">100%</td></tr></tfoot>`;
 
   // Stresstest-Chart
@@ -1596,15 +1647,19 @@ function renderSchutz(){
   // Dreier-Vergleich Chart
   const ctx2=document.getElementById('scCompareChart').getContext('2d');
   if(charts.scCompare) charts.scCompare.destroy();
-  const yrs=Array.from({length:11},(_,i)=>2024+i);
-  const NORWEG_RET=0.063, OUTPERF_RET=0.075;
+  const yrs=Array.from({length:11},(_,i)=>START_YEAR+i);
+  const NORWEG_RET=GPFG_EXP_RET-tax/100, OUTPERF_RET=opNetRet(tax);
   const norwegPath=yrs.map((_,i)=>Math.round(kap*Math.pow(1+NORWEG_RET,i)));
   const outperfPath=yrs.map((_,i)=>Math.round(kap*Math.pow(1+OUTPERF_RET,i)));
   const schutzPath=yrs.map((_,i)=>Math.round(kap*Math.pow(1+ret,i)));
   // Negativszenario-Pfad für Schutzportfolio
-  const negRet=scBlendRet('negativ')-0.0024;
-  const schutzNegPath=yrs.map((_,i)=>Math.round(kap*Math.pow(1+negRet,i)));
-  const norwegNegPath=yrs.map((_,i)=>Math.round(kap*Math.pow(1+(NORWEG_RET-0.12),i)));
+  // Negativszenario = einmaliger Schock im 1. Jahr, danach wieder Erwartungsrendite.
+  // Norwegerfonds-Näherung (Annahme): 70 % Aktien (−12 %) / 30 % Anleihen (−8 %).
+  const costs=scTER()+tax/100;
+  const shockPath=(shock,after)=>{ let v=kap; return yrs.map((_,i)=>{ if(i>0) v*=1+(i===1?shock:after); return Math.round(v); }); };
+  const schutzNegPath=shockPath(scBlendRet('negativ')-costs, ret);
+  const GPFG_SHOCK=0.7*(-0.12)+0.3*(-0.08);
+  const norwegNegPath=shockPath(GPFG_SHOCK-tax/100, NORWEG_RET);
 
   const legHTML=`
     <span class="leg-i"><span class="leg-sq" style="background:#4f8ef7"></span>Norwegerfonds (Erwartet)</span>
@@ -1620,8 +1675,8 @@ function renderSchutz(){
       {label:'Norwegerfonds (Erwartet)',          data:norwegPath,    borderColor:'#4f8ef7',borderWidth:2,borderDash:[5,4],pointRadius:0,tension:0.3,fill:false},
       {label:'Outperformance (Erwartet)',          data:outperfPath,   borderColor:'#fb923c',borderWidth:2,borderDash:[5,4],pointRadius:0,tension:0.3,fill:false},
       {label:'Schuldenresilienz (Erwartet)',       data:schutzPath,    borderColor:'#34d399',borderWidth:2.5,pointRadius:0,tension:0.3,fill:false},
-      {label:'Schuldenresilienz (Negativszenario)',data:schutzNegPath, borderColor:'#f87171',borderWidth:1.5,pointRadius:0,tension:0.3,fill:false,backgroundColor:'#f8717118'},
-      {label:'Norwegerfonds (Negativszenario)',    data:norwegNegPath, borderColor:'#4f8ef766',borderWidth:1.5,pointRadius:0,tension:0.3,fill:false,borderDash:[2,3]},
+      {label:'Schuldenresilienz (Negativszenario, 1 J. Schock)',data:schutzNegPath, borderColor:'#f87171',borderWidth:1.5,pointRadius:0,tension:0.3,fill:false,backgroundColor:'#f8717118'},
+      {label:'Norwegerfonds (Negativszenario, 1 J. Schock)',    data:norwegNegPath, borderColor:'#4f8ef766',borderWidth:1.5,pointRadius:0,tension:0.3,fill:false,borderDash:[2,3]},
     ]},
     options:{responsive:true,maintainAspectRatio:false,
       plugins:{legend:{display:false},tooltip:{mode:'index',intersect:false,callbacks:{label:i=>`${i.dataset.label}: CHF ${i.raw>=1e6?(i.raw/1e6).toFixed(2)+' Mio.':(i.raw/1000).toFixed(0)+'K'}`}}},
@@ -1646,6 +1701,324 @@ function renderSchutz(){
 }
 
 
+
+
+/* ══════════════ MACHTBLÖCKE ══════════════
+   Machtindex je Block → Dominanz (P^1.5) → Verhaltensmodus → sechs Wirkungskanäle
+   → Makro-Regler und Portfoliostruktur. Alle Koeffizienten sind qualitative
+   Modellannahmen, keine Prognose. */
+const PW_CH=['Energiepreis','Globale Inflation','Wachstumsdruck','Risk-off / CHF-Sog','US-Fiskalprämie','Lieferketten'];
+const PW_BLOCKS=[
+ {k:'usa',n:'USA',c:'#4f8ef7',modes:['Erosion','Wie heute','Erneuerung'],I:[[0,.3,.4,.5,.9,0],[0,0,0,0,.2,0],[0,-.1,-.4,-.3,-.4,0]]},
+ {k:'chn',n:'China',c:'#fb923c',modes:['Kooperativ','Zwang','Eskalation'],I:[[0,-.2,-.2,-.2,0,-.4],[0,.3,.3,.2,0,.8],[.3,.6,.8,.9,.2,1]]},
+ {k:'rus',n:'Russland',c:'#a78bfa',modes:['Einfrieren','Zermürbung','Expansion'],I:[[-.2,-.1,-.1,-.1,0,0],[.1,.1,.1,.1,0,0],[.5,.4,.4,.6,.1,.2]]},
+ {k:'nah',n:'Nahost',c:'#fbbf24',modes:['Waffenruhe','Schwelbrand','Hormuz-Störung'],I:[[-.4,-.3,-.2,-.2,0,0],[.5,.3,.2,.3,0,.1],[1,.8,.7,.7,.1,.3]]},
+ {k:'ind',n:'Indien',c:'#34d399',modes:['Brückenbauer','Scharnier','Lagerwahl'],I:[[0,-.1,-.2,-.1,0,0],[0,0,-.1,0,0,0],[0,.2,.2,.3,0,.3]],kap:[1.2,.8,0]},
+ {k:'eur',n:'Europa',c:'#38bdf8',modes:['Zerfall','Abhängig (NATO/USA)','Verteidigungsunion'],I:[[.2,.4,.7,.9,.1,.5],[.1,.1,.2,.2,0,.1],[-.2,.1,-.3,-.4,-.2,-.2]]}
+];
+const PW_PRESETS={
+ heute:{n:'Heute (Dez 2026)',p:[70,55,20,15,35,45],m:[1,1,1,2,1,1],d:'Ausgangslage: Hormuz-Störung, China setzt Rohstoffhebel ein, Russland im Abnutzungskrieg, Indien als Scharnier.'},
+ pax:{n:'Pax Americana light',p:[75,50,15,10,35,45],m:[2,0,0,0,0,1],d:'USA erneuern sich, China kooperiert, Russland friert ein, Nahost beruhigt sich.'},
+ bipolar:{n:'Bipolare Blockbildung',p:[65,65,20,15,30,35],m:[1,1,2,1,2,1],d:'Zwei Pole, Russland expandiert, Indien muss Lager wählen, Nahost schwelt.'},
+ multi:{n:'Multipolar mit Indien-Scharnier',p:[60,55,15,15,55,60],m:[1,0,1,1,0,2],d:'Macht verteilt sich, Indien wird zum Brückenbauer und dämpft die Blockkonfrontation.'},
+ energie:{n:'Doppelter Energieschock',p:[70,55,30,30,35,45],m:[1,1,2,2,1,1],d:'Hormuz-Störung und russische Expansion treffen zusammen.'},
+ vertrauen:{n:'US-Vertrauensverlust',p:[50,65,20,15,40,45],m:[0,1,1,1,1,1],d:'US-Macht erodiert, Fiskalprämie steigt, China gewinnt an Gewicht.'},
+ natolueck:{n:'NATO-Lücke',p:[50,60,35,15,35,35],m:[0,1,2,1,1,1],d:'USA ziehen sich zurück, Russland expandiert, Europa bleibt abhängig und unterausgerüstet.'},
+ eurzerfall:{n:'Europa zerfällt',p:[60,60,20,15,35,25],m:[1,1,1,1,1,0],d:'Renationalisierung und Anti-EU-Regierungen: Spreads, Wachstumsdruck und Flucht in den Franken.'},
+ eurstark:{n:'Europa als Machtfaktor',p:[60,55,20,15,40,70],m:[1,1,1,1,0,2],d:'Verteidigungsunion und vertiefte Integration: Europa wird eigenständiger Pol, die EZB löst sich von der Fed.'}
+};
+const PW_CLS={IWQU:'eqq',IWMO:'eqm',WSML:'eqs',VWCE:'eq',VFEM:'em',CORP:'corp',TRET:'re',CHDVD:'ch',ZGLD:'gold',IBCI:'ilb',CORE:'infra',IBTS:'short'};
+const PW_CLSNAME={eq:'Aktien global',eqq:'Aktien Quality',eqm:'Aktien Momentum',eqs:'Aktien Small Cap',em:'Schwellenländer',ch:'Aktien Schweiz',bond:'Staatsanleihen',corp:'Unternehmensanleihen',re:'Immobilien',gold:'Gold',ilb:'Inflationsgeb. Anleihen',infra:'Infrastruktur',short:'Kurzläufer USD'};
+// Renditeeffekt in Prozentpunkten p.a. je +1.0 Kanalausschlag (Reihenfolge wie PW_CH)
+const PW_S={
+ eq:   [-3,-4,-8,-6,-3,-3],
+ eqq:  [-2.5,-3,-6.5,-4.5,-2.5,-2.5],
+ eqm:  [-3,-4,-9,-7,-3,-3],
+ eqs:  [-3,-5,-10,-7,-3,-4],
+ em:   [-2,-4,-9,-8,-4,-6],
+ ch:   [-1,-2,-5,-3,-1,-2],
+ bond: [-1,-6,3,3,-5,0],
+ corp: [-1,-4,-2,-2,-3,0],
+ re:   [-2,-5,-5,-4,-4,-1],
+ gold: [1,4,1,5,8,1],
+ ilb:  [1,3,0,.5,-1,0],
+ infra:[1,1.5,-3,-2,-2,-2],
+ short:[0,-1,1,1,-1,0]
+};
+const PW_SCALE=0.4; // Dämpfung: Sensitivitäten gelten für volle Kanalausschläge, typische Konstellationen liegen darunter
+let pwState={p:PW_PRESETS.heute.p.slice(),m:PW_PRESETS.heute.m.slice()};
+let pwRef='heute', pwAuto=true, pwBuilt=false;
+
+function pwCompute(p,m){
+  const w=p.map(x=>Math.pow(x,1.5)), S=w.reduce((a,b)=>a+b,0), sh=w.map(x=>x/S);
+  const hhi=sh.reduce((a,b)=>a+b*b,0);
+  const D=Math.min(.6,PW_BLOCKS[4].kap[m[4]]*sh[4]);
+  const t=[], part=PW_BLOCKS.map(()=>Array(6).fill(0));
+  for(let c=0;c<6;c++){
+    let sum=0; const v=[];
+    PW_BLOCKS.forEach((b,i)=>{ let x=b.I[m[i]][c]*sh[i]*2.8; if(i===5) x+=pwInt(m,c)*sh[5]*2.8; if(i!==4&&c!==0) x*=(1-D); v.push(x); sum+=x; });
+    const tc=Math.tanh(sum); t.push(tc);
+    const f=Math.abs(sum)<1e-9?1:tc/sum;
+    v.forEach((x,i)=>{ part[i][c]=x*f; });
+  }
+  return {t,part,sh,hhi,D,m:m.slice()};
+}
+
+function pwMacroValues(cur,ref){
+  const d=cur.t.map((x,i)=>x-ref.t[i]);
+  const lam=pwLam(cur), lamS=Math.min(.7,lam+.2);
+  const fedD=d[1]*(1-.7*Math.max(0,cur.t[4]))-.9*d[2];
+  const ezbD=(1-lam)*(.8*d[1]-.7*d[2])+lam*fedD+EU_EZB[cur.m[5]]-EU_EZB[ref.m[5]];
+  const snbD=(1-lamS)*(.4*d[1]-.5*d[2])+lamS*.8*fedD;
+  const dfx=-6*d[3]*.88+MAC_FX*(ezbD-snbD)+EU_FX[cur.m[5]]-EU_FX[ref.m[5]];
+  const q=v=>Math.round(v*4)/4, cl=(v,a,b)=>Math.max(a,Math.min(b,v));
+  return {fed:cl(q(4.25+fedD),1,8),ezb:cl(q(2.5+ezbD),0,6),snb:cl(q(snbD),-0.75,4),
+    cpi:cl(Math.round((0.8+2.0*d[1]+0.8*d[0])*10)/10,-0.5,6),
+    fx:cl(Math.round(0.94*(1+dfx/100)*200)/200,0.78,1.10),lam,lamS};
+}
+
+function pwApplyMacro(){
+  const cur=pwCompute(pwState.p,pwState.m), ref=pwCompute(PW_PRESETS.heute.p,PW_PRESETS.heute.m);
+  const v=pwMacroValues(cur,ref);
+  document.getElementById('sl-fed').value=v.fed;
+  document.getElementById('sl-ezb').value=v.ezb;
+  document.getElementById('sl-snb').value=v.snb;
+  document.getElementById('sl-inf').value=v.cpi;
+  document.getElementById('sl-chf').value=v.fx;
+  go(); pwUpdate();
+}
+function pwChanged(){ if(pwAuto) pwApplyMacro(); else { go(); pwUpdate(); } }
+function pwSetPreset(k){ pwState={p:PW_PRESETS[k].p.slice(),m:PW_PRESETS[k].m.slice()}; pwPreset=k; pwChanged(); }
+let pwPreset='heute';
+
+function pwPortfolios(){
+  const out=[];
+  const etfs=activeETFs(), tot=totalWeight();
+  if(tot>0) out.push({name:'Mein Portfolio (Simulation)',rows:etfs.map(e=>({t:e.ticker,wt:etfState[e.id].weight/tot,cls:e.type==='eq'?'eq':e.type}))});
+  const ot=OP_HOLDINGS.reduce((s,h)=>s+h.wt,0);
+  out.push({name:'Outperformance-Portfolio',rows:OP_HOLDINGS.map(h=>({t:h.ticker,wt:h.wt/ot,cls:PW_CLS[h.ticker]||'eq'}))});
+  const st=SC_HOLDINGS.reduce((s,h)=>s+h.wt,0);
+  out.push({name:'Schuldenresilienz-Portfolio',rows:SC_HOLDINGS.map(h=>({t:h.ticker,wt:h.wt/st,cls:PW_CLS[h.ticker]||'eq'}))});
+  return out;
+}
+
+function pwBuild(){
+  if(pwBuilt) return;
+  pwBuilt=true;
+  let pre='';
+  Object.keys(PW_PRESETS).forEach(k=>{ pre+=`<button class="tab-btn" id="pwp-${k}" onclick="pwSetPreset('${k}')">${PW_PRESETS[k].n}</button>`; });
+  let rows='';
+  PW_BLOCKS.forEach((b,i)=>{
+    rows+=`<div class="pw-row"><div class="pw-nm" style="color:${b.c}">${b.n}</div>
+      <div><div style="font-size:10px;color:var(--muted)">Machtindex <span id="pwv${i}" style="color:var(--text);font-family:var(--mono)"></span></div>
+      <input type="range" min="5" max="100" step="5" value="${pwState.p[i]}" id="pws${i}" oninput="pwState.p[${i}]=+this.value;pwPreset='';pwChanged()"></div>
+      <div class="tab-row" id="pwm${i}"></div></div>`;
+  });
+  document.getElementById('pw-root').innerHTML=`
+  <div class="card"><div class="card-head"><span class="card-title">Konstellation der Machtblöcke</span><span style="font-size:10px;color:var(--muted)">Annahmen, keine Prognose</span></div>
+  <div class="card-body">
+    <div class="pw-lbl" style="margin-bottom:6px">Szenario-Presets</div>
+    <div class="tab-row" id="pw-presets">${pre}</div>
+    <div class="insight" id="pw-pre-desc" style="margin-top:10px"></div>
+    <div style="display:flex;gap:14px;align-items:center;flex-wrap:wrap;margin-top:14px;font-size:11px;color:var(--muted)">
+      <label>Wirkung gemessen <select class="pw-sel" id="pw-ref" onchange="pwRef=this.value;pwUpdate()"><option value="heute">gegenüber heute (Dez 2026)</option><option value="ruhig">gegenüber ruhiger Welt</option></select></label>
+      <label style="display:flex;gap:5px;align-items:center"><input type="checkbox" id="pw-auto" checked onchange="pwAuto=this.checked;if(pwAuto)pwApplyMacro()"> Makro-Regler automatisch setzen</label>
+      <button class="tab-btn" onclick="pwApplyMacro()">Auf Makro-Regler anwenden</button>
+      <label style="display:flex;gap:5px;align-items:center"><input type="checkbox" id="pw-simchk" checked onchange="pwSetSim(this.checked)"> Wirkt auf Szenario-Simulation</label>
+    </div>
+    <div style="display:flex;justify-content:space-between;align-items:baseline;margin:18px 0 6px"><span class="pw-lbl">Dominanz (aus Machtindex)</span><span id="pw-ord" style="font-size:12px;font-weight:600"></span></div>
+    <div id="pw-dom" style="display:flex;height:20px;border-radius:6px;overflow:hidden"></div>
+    <div id="pw-domleg" style="display:flex;gap:14px;flex-wrap:wrap;margin:6px 0 10px;font-size:10px;color:var(--muted)"></div>
+    ${rows}
+  </div></div>
+
+  <div class="card"><div class="card-head"><span class="card-title">Wirkung auf die sechs Kanäle</span><span id="pw-dmp" style="font-size:10px;color:var(--muted)"></span></div>
+  <div class="card-body"><div style="display:grid;grid-template-columns:140px minmax(0,1fr) 44px 52px;gap:10px;font-size:10px;color:var(--muted);margin-bottom:2px"><span></span><span>rechts = Belastung / Anstieg</span><span style="text-align:right">Niveau</span><span style="text-align:right" id="pw-dhead">Δ</span></div>
+  <div id="pw-chs"></div></div></div>
+
+  <div class="card"><div class="card-head"><span class="card-title">Auswirkung auf die Portfoliostruktur</span><span style="font-size:10px;color:var(--muted)">Renditeeffekt in Prozentpunkten p.a., Modellannahme</span></div>
+  <div class="card-body"><div class="pw-grid2" id="pw-pf"></div></div></div>
+
+  <div class="card"><div class="card-head"><span class="card-title">Abgeleitete Makro-Regler</span><span style="font-size:10px;color:var(--muted)">Fed führt, EZB und SNB folgen je nach US-Dominanz</span></div>
+  <div class="card-body"><div id="pw-chain"></div><div class="driver-grid" id="pw-mac" style="margin-top:0"></div><div class="insight" id="pw-mac-ins"></div></div></div>
+
+  <div class="op-warn"><b>Datengrundlage (Stand Dez 2026):</b> Dollar-Anteil an den Währungsreserven 56.7 % (IWF COFER, Q2 2026); US-Machtniveau tiefster Stand seit 2018, Indien über der Major-Power-Schwelle (Lowy Asia Power Index 2025); Hormuz-Flüsse stark eingebrochen, Waffenruhe im Juni, Wiederaufflammen im Juli (IEA); US-Schulden 101 % des BIP, Zinsen 19 % der Einnahmen (CBO, Feb 2026); China 4.5 %, Indien 7.0 % Wachstum 2026 (IWF WEO Okt 2026); Russland mit Arbeitskräftemangel und Rüstung bei rund 38 % des Budgets. Europa: Verteidigungsausgaben der EU-Staaten 418 Mrd. € (2.2 % BIP) 2025, geplant 454 Mrd. € (2.4 %) 2026, SAFE-Kredite bis 150 Mrd. €, NATO-Ziel 5 % bis 2035 (EDA, Consilium); Rassemblement National führt in Umfragen vor der Präsidentschaftswahl 2027, AfD führt in Deutschland, politische Fragilität in Europa auf Höchststand (Carnegie, Allianz Trade). Machtindizes, Impulse und Sensitivitäten sind <b>qualitative Annahmen</b> des Modells, keine Prognose und keine Anlageberatung.</div>`;
+  PW_BLOCKS.forEach((b,i)=>{
+    let h=''; b.modes.forEach((m,j)=>{ h+=`<button class="tab-btn" id="pwb-${i}-${j}" onclick="pwState.m[${i}]=${j};pwPreset='';pwChanged()">${m}</button>`; });
+    document.getElementById('pwm'+i).innerHTML=h;
+  });
+}
+
+function pwUpdate(){
+  if(!pwBuilt) return;
+  const cur=pwCompute(pwState.p,pwState.m), refH=pwCompute(PW_PRESETS.heute.p,PW_PRESETS.heute.m);
+  const useRef=pwRef==='heute';
+  Object.keys(PW_PRESETS).forEach(k=>{ document.getElementById('pwp-'+k).className='tab-btn'+(pwPreset===k?' on':''); });
+  document.getElementById('pw-pre-desc').innerHTML=pwPreset?`<b>${PW_PRESETS[pwPreset].n}:</b> ${PW_PRESETS[pwPreset].d}`:'<b>Eigene Konstellation</b> — Regler oder Modi wurden verändert.';
+  PW_BLOCKS.forEach((b,i)=>{
+    document.getElementById('pwv'+i).textContent=pwState.p[i];
+    document.getElementById('pws'+i).value=pwState.p[i];
+    b.modes.forEach((m,j)=>{ document.getElementById(`pwb-${i}-${j}`).className='tab-btn'+(pwState.m[i]===j?' on':''); });
+  });
+  document.getElementById('pw-ord').textContent=cur.hhi>.36?'Weltordnung: hegemonial':cur.hhi>.26?'Weltordnung: bipolar':'Weltordnung: multipolar';
+  document.getElementById('pw-dom').innerHTML=PW_BLOCKS.map((b,i)=>`<div style="width:${cur.sh[i]*100}%;background:${b.c}"></div>`).join('');
+  document.getElementById('pw-domleg').innerHTML=PW_BLOCKS.map((b,i)=>`<span><span style="display:inline-block;width:8px;height:8px;border-radius:2px;background:${b.c};margin-right:4px"></span>${b.n} ${Math.round(cur.sh[i]*100)} %</span>`).join('');
+  document.getElementById('pw-dmp').textContent='Indien-Dämpfer: −'+Math.round(cur.D*100)+' % auf Nicht-Energie-Kanäle der anderen Blöcke';
+  document.getElementById('pw-dhead').textContent=useRef?'Δ heute':'Δ ruhig';
+
+  // Kanäle
+  const dt=cur.t.map((x,i)=>x-(useRef?refH.t[i]:0));
+  const dpart=cur.part.map((row,b)=>row.map((x,c)=>x-(useRef?refH.part[b][c]:0)));
+  document.getElementById('pw-chs').innerHTML=PW_CH.map((c,i)=>{
+    const t=cur.t[i], col=t>=0?'#f87171':'#34d399';
+    const d=dt[i], dcol=Math.abs(d)<.005?'var(--muted)':(d>0?'#f87171':'#34d399');
+    return `<div class="pw-ch"><span>${c}</span><div class="pw-trk"><b></b><i style="background:${col};${t>=0?'left:50%':'right:50%'};width:${Math.abs(t)*50}%"></i></div><span style="text-align:right;font-family:var(--mono)">${t>=0?'+':''}${Math.round(t*100)}</span><span style="text-align:right;font-family:var(--mono);color:${dcol}">${d>=0?'+':''}${Math.round(d*100)}</span></div>`;
+  }).join('');
+
+  // Portfolios
+  const pfs=pwPortfolios();
+  document.getElementById('pw-pf').innerHTML=pfs.map(pf=>{
+    let total=0; const blk=PW_BLOCKS.map(()=>0);
+    const rows=pf.rows.map(r=>{
+      const S=PW_S[r.cls]||PW_S.eq;
+      const imp=PW_SCALE*S.reduce((a,s,c)=>a+s*dt[c],0);
+      const contr=r.wt*imp; total+=contr;
+      dpart.forEach((row,b)=>{ blk[b]+=r.wt*PW_SCALE*S.reduce((a,s,c)=>a+s*row[c],0); });
+      return {...r,imp,contr};
+    });
+    const f=v=>(v>=0?'+':'')+v.toFixed(2);
+    const colr=v=>Math.abs(v)<.005?'var(--muted)':(v>0?'#34d399':'#f87171');
+    const maxC=Math.max(.01,...rows.map(r=>Math.abs(r.contr)));
+    const trs=rows.map(r=>`<tr><td><span class="holding-tkr" style="font-size:11px">${r.t}</span><div style="font-size:9px;color:var(--muted)">${PW_CLSNAME[r.cls]||r.cls}</div></td>
+      <td style="text-align:right;font-family:var(--mono)">${(r.wt*100).toFixed(0)}%</td>
+      <td style="text-align:right;font-family:var(--mono);color:${colr(r.imp)}">${f(r.imp)}</td>
+      <td style="width:34%"><div style="display:flex;align-items:center;gap:6px"><div class="pw-trk" style="flex:1"><b></b><i style="background:${colr(r.contr)};${r.contr>=0?'left:50%':'right:50%'};width:${Math.abs(r.contr)/maxC*50}%"></i></div><span style="font-family:var(--mono);font-size:10px;color:${colr(r.contr)};min-width:38px;text-align:right">${f(r.contr)}</span></div></td></tr>`).join('');
+    const bl=PW_BLOCKS.map((b,i)=>`<span style="font-size:10px;color:var(--muted);margin-right:10px"><span style="color:${b.c}">●</span> ${b.n} <span style="font-family:var(--mono);color:${colr(blk[i])}">${f(blk[i])}</span></span>`).join('');
+    let hint;
+    const neg=rows.slice().sort((a,b)=>a.contr-b.contr)[0], pos=rows.slice().sort((a,b)=>b.contr-a.contr)[0];
+    if(Math.abs(total)<.05 && Math.abs(neg.contr)<.05) hint='Keine relevante Veränderung gegenüber dem gewählten Bezug.';
+    else hint=`Grösste Belastung: <b>${neg.t}</b> (${f(neg.contr)} pp). `+(pos.contr>.05?`Wirksamste Absicherung: <b>${pos.t}</b> (${f(pos.contr)} pp). `:'Keine Position wirkt in dieser Konstellation absichernd. ')+'Modellaussage, keine Empfehlung.';
+    return `<div style="background:var(--bg3);border:1px solid var(--border);border-radius:10px;padding:12px 14px">
+      <div style="display:flex;justify-content:space-between;align-items:baseline;margin-bottom:6px"><span style="font-size:12px;font-weight:600">${pf.name}</span><span style="font-family:var(--mono);font-size:15px;font-weight:600;color:${colr(total)}">${f(total)} pp</span></div>
+      <table class="holding-table" style="font-size:11px"><thead><tr><th>Position</th><th style="text-align:right">Gew.</th><th style="text-align:right">Impact</th><th>Beitrag</th></tr></thead><tbody>${trs}</tbody></table>
+      <div style="margin-top:8px"><div class="pw-lbl" style="margin-bottom:3px">Beitrag je Machtblock (pp)</div>${bl}</div>
+      <div class="insight" style="margin-top:8px">${hint}</div></div>`;
+  }).join('');
+
+  // Makro
+  const v=pwMacroValues(cur,refH);
+  const sl=id=>parseFloat(document.getElementById(id).value);
+  const items=[['Fed Funds','sl-fed',v.fed,2,'%'],['EZB','sl-ezb',v.ezb,2,'%'],['SNB','sl-snb',v.snb,2,'%'],['CH Inflation','sl-inf',v.cpi,1,'%'],['EUR/CHF','sl-chf',v.fx,3,'']];
+  document.getElementById('pw-mac').innerHTML=items.map(it=>{
+    const now=sl(it[1]), d=it[2]-now;
+    return `<div class="driver"><div class="driver-lbl">${it[0]}</div><div class="driver-val">${it[2].toFixed(it[3])}${it[4]}</div><div class="driver-note">Regler jetzt ${now.toFixed(it[3])}${it[4]} · ${d>=0?'+':''}${d.toFixed(it[3])}</div></div>`;
+  }).join('');
+  document.getElementById('pw-chain').innerHTML=macChainHTML();
+  document.getElementById('pw-simchk').checked=pwSim;
+  document.getElementById('pw-mac-ins').innerHTML=`<b>Führungsanspruch der Fed:</b> Sog auf die EZB ${Math.round(v.lam*100)} %, auf die SNB ${Math.round(v.lamS*100)} % (steigt mit dem US-Machtanteil, sinkt mit europäischer Eigenständigkeit). Eine hohe US-Fiskalprämie bremst die Zinsreaktion der Fed. Die Werte sind Vorschläge relativ zu heute; mit «Auf Makro-Regler anwenden» wirken sie auf Wahrscheinlichkeiten und Simulation. Fed- und EZB-Ausgangswerte (4.25 % / 2.50 %) bitte aktuell prüfen.`;
+}
+
+
+/* ══════════════ EUROPA ══════════════ */
+const PW_INT=[
+ {c:m=>m[0]===0&&m[5]===1, v:[0,0,.3,.3,.1,0]},   // USA-Rückzug trifft abhängiges Europa (NATO-Lücke)
+ {c:m=>m[0]===0&&m[5]===2, v:[0,0,-.1,-.2,0,0]},  // USA-Rückzug, Europa eigenständig
+ {c:m=>m[2]===2&&m[5]===0, v:[.3,.2,.3,.4,0,.1]}, // russische Expansion trifft zerfallendes Europa
+ {c:m=>m[2]===2&&m[5]===2, v:[-.2,0,-.2,-.3,0,0]} // russische Expansion trifft Abschreckung durch Verteidigungsunion
+];
+function pwInt(m,c){ return PW_INT.reduce((a,r)=>a+(r.c(m)?r.v[c]:0),0); }
+const EU_LAM=[.8,1,.6];      // Fed-Sog auf die EZB je Europa-Modus
+const EU_EZB=[-.25,0,.1];    // direkte EZB-Reaktion (pp): Zerfall = Spreadstress, Union = Fiskalimpuls
+const EU_FX=[-3,0,1.5];      // direkter EUR/CHF-Effekt in %
+function pwLam(c){ return Math.min(.6,.8*c.sh[0])*EU_LAM[c.m[5]]; }
+
+/* ══════════════ KOPPLUNG: Machtblöcke → Simulation, Regler → Regler ══════════════ */
+const MAC_FX=5; // % Veränderung EUR/CHF je 1 pp Zinsdifferenz EZB–SNB (Modellannahme)
+let pwSim=true, macCouple=true, mac=null, macLast='';
+const PW_PF=[1,.8,.6,.6]; // Wirkung je Phase: Krise voll, danach abgeschwächt
+let _pwIdx=null;
+function pwPhaseIdx(ph){
+  if(!_pwIdx){ _pwIdx=new Map(); Object.values(SCENARIOS).forEach(sc=>sc.phases.forEach((p,i)=>_pwIdx.set(p,i))); }
+  return _pwIdx.get(ph)||0;
+}
+function pwDt(){
+  if(!pwSim) return null;
+  const c=pwCompute(pwState.p,pwState.m), r=pwCompute(PW_PRESETS.heute.p,PW_PRESETS.heute.m);
+  const d=c.t.map((x,i)=>x-r.t[i]);
+  return d.every(x=>Math.abs(x)<1e-9)?null:d;
+}
+function pwAdj(type,ph){
+  const dt=pwDt(); if(!dt) return 0;
+  const S=PW_S[type]||PW_S.eq, f=PW_PF[pwPhaseIdx(ph)]; 
+  return (f===undefined?1:f)*PW_SCALE*S.reduce((a,x,c)=>a+x*dt[c],0)/100;
+}
+function pwVolF(){ const dt=pwDt(); return dt?1+.3*Math.max(0,dt[3])+.15*Math.max(0,dt[0]):1; }
+function pwSig(){ return pwSim?pwState.p.join(',')+'/'+pwState.m.join(','):'off'; }
+function pwSetSim(v){ pwSim=v; go(); if(pwBuilt) pwUpdate(); }
+
+function macVals(){ const g=id=>parseFloat(document.getElementById(id).value); return {fed:g('sl-fed'),ezb:g('sl-ezb'),snb:g('sl-snb'),inf:g('sl-inf'),chf:g('sl-chf')}; }
+function macSnap(){ mac=macVals(); }
+function macBeta(){
+  const c=pwCompute(pwState.p,pwState.m), lam=pwLam(c), lamS=Math.min(.7,lam+.2);
+  return {lam, bSE:.5, bSF:.2*lamS};
+}
+function macSetRead(id,v){ const el=document.getElementById(id); el.value=v; return parseFloat(el.value); }
+function macroMove(k){
+  const now=macVals();
+  if(!mac) mac=now;
+  if(!macCouple||k==='inf'){ macLast=''; go(); return; }
+  const b=macBeta(), d=now[k]-mac[k], f=(x,n=2)=>(x>=0?'+':'')+x.toFixed(n);
+  let ezb=now.ezb, snb=now.snb, chf=now.chf, inf=now.inf, parts=[];
+  if(k==='fed'){
+    ezb=macSetRead('sl-ezb',mac.ezb+b.lam*d);
+    snb=macSetRead('sl-snb',mac.snb+b.bSE*(ezb-mac.ezb)+b.bSF*d);
+  } else if(k==='ezb'){
+    snb=macSetRead('sl-snb',mac.snb+b.bSE*d);
+  }
+  if(k!=='chf'){
+    const dSp=(ezb-mac.ezb)-(snb-mac.snb);
+    chf=macSetRead('sl-chf',mac.chf*(1+MAC_FX/100*dSp));
+  }
+  const pct=(chf/mac.chf-1)*100;
+  inf=macSetRead('sl-inf',mac.inf+0.1*pct);
+  if(k==='fed') parts.push('Fed '+f(d)+' pp');
+  if(k==='ezb') parts.push('EZB '+f(d)+' pp (eigene Bewegung)');
+  if(k==='snb') parts.push('SNB '+f(d)+' pp (eigene Bewegung)');
+  if(k==='chf') parts.push('EUR/CHF '+f(d,3));
+  if(k==='fed') parts.push('EZB '+f(ezb-mac.ezb)+' (β '+b.lam.toFixed(2)+')');
+  if(k==='fed'||k==='ezb') parts.push('SNB '+f(snb-mac.snb)+' (β '+b.bSE.toFixed(2)+' via EZB'+(k==='fed'?', '+b.bSF.toFixed(2)+' direkt':'')+')');
+  if(k!=='chf') parts.push('EUR/CHF '+f(chf-mac.chf,3));
+  parts.push('CPI CH '+f(inf-mac.inf,1));
+  macLast=parts.join(' → ');
+  go();
+}
+function macChainHTML(){
+  const b=macBeta();
+  const bx=(t,s)=>`<div style="background:var(--bg3);border:1px solid var(--border);border-radius:8px;padding:4px 8px;font-size:11px"><b>${t}</b>${s?`<div style="font-size:9px;color:var(--muted)">${s}</div>`:''}</div>`;
+  const ar=x=>`<div style="text-align:center;font-size:9px;color:var(--accent);font-family:var(--mono);line-height:1.2">→<br>${x}</div>`;
+  return `<div style="display:flex;align-items:center;gap:4px;flex-wrap:wrap;margin:6px 0">${bx('Fed','führt')}${ar('β '+b.lam.toFixed(2))}${bx('EZB','')}${ar('β '+b.bSE.toFixed(2))}${bx('SNB','+ Fed direkt β '+b.bSF.toFixed(2))}${ar('Zinsdiff. ×'+MAC_FX+' %')}${bx('EUR/CHF','')}${ar('0.1 pp je 1 %')}${bx('CH-CPI','')}</div>`
+    +`<div style="font-size:10px;color:var(--muted);line-height:1.5">β steigt mit dem US-Machtanteil und sinkt mit europäischer Eigenständigkeit (Tab Machtblöcke).${macLast?` <span style="color:var(--text)">Letzte Bewegung: ${macLast}</span>`:''}</div>`;
+}
+function renderPwBox(){
+  const el=document.getElementById('pw-sim-box'); if(!el) return;
+  const ch=document.getElementById('mac-chain'); if(ch) ch.innerHTML=macChainHTML();
+  const nm=pwPreset?PW_PRESETS[pwPreset].n:'Eigene Konstellation';
+  const dt=pwDt();
+  let info;
+  if(!pwSim) info='Machtblöcke sind in der Simulation ausgeschaltet.';
+  else if(!dt) info='Konstellation entspricht «heute»: kein Zusatzeffekt.';
+  else {
+    const etfs=activeETFs(), tot=totalWeight(), ph0=SCENARIOS[activeSc].phases[0];
+    let adj=0; if(tot) etfs.forEach(e=>{ adj+=etfState[e.id].weight/tot*pwAdj(e.type,ph0)*100; });
+    pwSim=false; const p0=scenarioProbabilities(); pwSim=true; const p1=scenarioProbabilities();
+    const f=x=>(x>=0?'+':'')+x.toFixed(1);
+    info=`Rendite Portfolio (Startphase): <b style="color:${adj>=0?'#34d399':'#f87171'}">${f(adj)} pp p.a.</b><br>Volatilität ×${pwVolF().toFixed(2)} · Wahrsch. Stagflation ${f((p1.stagfl-p0.stagfl)*100)} pp, Krise ${f((p1.krise-p0.krise)*100)} pp (zusätzlich zur Wirkung über die Regler)`;
+  }
+  el.innerHTML=`<div style="font-size:12px;font-weight:600;margin-bottom:4px">${nm}</div>
+    <label class="side-note" style="display:flex;gap:6px;align-items:center;cursor:pointer"><input type="checkbox" ${pwSim?'checked':''} onchange="pwSetSim(this.checked)"> Wirkt auf Szenario-Simulation</label>
+    <div class="side-note" style="margin-top:6px">${info}</div>
+    <button class="tab-btn" style="margin-top:8px" onclick="switchView('pw')">Konstellation ändern</button>`;
+}
 
 /* ── MAIN GO ── */
 function go(){
@@ -1672,9 +2045,9 @@ function go(){
   document.getElementById('cv-spd').textContent=speedLabel(spd);
 
   const sc=SCENARIOS[activeSc];
-  renderETFList();
+  if(keepList){ updateWeightWarn(); keepList=false; } else { renderETFList(); }
   renderSidebar();
-  if(totalWeight()>0 && Math.abs(totalWeight()-100)<1){
+  if(totalWeight()>0){
     renderKPIs(sc,kap,entn,tax,spd);
     renderPhases(sc,spd);
     renderMainChart(sc,kap,entn,tax,spd);
@@ -1682,6 +2055,8 @@ function go(){
   }
   renderProbabilities();
   renderSMI();
+  renderPwBox();
+  macSnap();
 }
 
 go();
