@@ -366,6 +366,20 @@ input[type=range]::-webkit-slider-thumb:hover { transform: scale(1.2); }
 .ds-pick span { font-size:12px; color:var(--text2); }
 .ds-pick b { display:block; font-size:12px; color:var(--text); font-weight:600; }
 #tipbox { position:fixed; z-index:99999; display:none; max-width:340px; padding:9px 11px; background:var(--bg2); color:var(--text); border:1px solid var(--border2); border-radius:8px; font-size:11.5px; line-height:1.5; box-shadow:0 6px 24px rgba(0,0,0,.45); pointer-events:none; white-space:pre-line; }
+.dash-grid { display:grid; grid-template-columns:290px minmax(0,1fr); gap:18px; align-items:start; }
+@media (max-width:1100px){ .dash-grid { grid-template-columns:minmax(0,1fr); } }
+.dg { background:var(--bg3); border:1px solid var(--border); border-radius:10px; padding:10px 12px; margin-bottom:10px; }
+.dgt { font-size:10px; color:var(--muted); text-transform:uppercase; letter-spacing:.06em; margin-bottom:6px; }
+.dr { display:grid; grid-template-columns:84px minmax(0,1fr) 52px; gap:6px; align-items:center; font-size:11px; color:var(--text2); margin:3px 0; }
+.dr b { font-family:var(--mono); font-weight:500; color:var(--text); text-align:right; font-size:10.5px; }
+.dr input[type=range] { width:100%; }
+.dash-t { width:100%; border-collapse:collapse; font-size:11px; }
+.dash-t th { color:var(--text); font-weight:600; padding:5px 4px; border-bottom:1px solid var(--border2); text-align:right; font-size:10px; }
+.dash-t td { color:var(--text2); padding:5px 4px; border-bottom:1px solid var(--border); text-align:right; font-family:var(--mono); }
+.dash-t td:first-child { font-family:var(--font); color:var(--text); white-space:nowrap; }
+.dash-t tr { cursor:pointer; }
+.dash-t tr:hover td { background:var(--bg3); }
+.dash-t tr.dsel td { background:rgba(79,142,247,.16); color:var(--text); }
 .pw-mode { display:grid; grid-template-columns:minmax(0,1.5fr) minmax(0,1fr) 36px; gap:8px; align-items:center; margin:3px 0; }
 .pw-mode .tab-btn { text-align:left; white-space:normal; line-height:1.3; }
 .pw-sub { margin-top:6px; }
@@ -469,6 +483,8 @@ input[type=range]::-webkit-slider-thumb:hover { transform: scale(1.2); }
 
 <!-- ══════════════ MAIN ══════════════ -->
 <main class="main">
+
+  <div id="dash-root"></div>
 
   <div class="view-tabs">
     <button class="view-tab on" id="vt-sim" onclick="switchView('sim')">Szenario-Simulation</button>
@@ -803,6 +819,11 @@ input[type=range]::-webkit-slider-thumb:hover { transform: scale(1.2); }
 <h3>Wechselwirkungen</h3>
 <p>Elf Paarungen verstärken oder dämpfen sich, gewichtet mit den Modus-Wahrscheinlichkeiten: USA-Rückzug mit abhängigem oder eigenständigem Europa, russische Expansion mit zerfallendem oder abschreckendem Europa, China-Eskalation mit Taiwan-Blockade, Taiwan-Invasion bei US-Rückzug, Achse Russland–China, Hormuz-Störung mit Chinas Energieabhängigkeit, Dollar-Abkehr bei US-Erosion und Schweiz isoliert bei Europas Zerfall.</p></div></div>
 
+<div class="card"><div class="card-head"><span class="card-title">Dashboard (oben auf jeder Seite)</span></div><div class="card-body">
+<p>Das Dashboard steht zuoberst und lässt sich mit einem Klick auf die Titelzeile ein- und ausklappen. <b>Links</b> stehen alle Stell-Parameter untereinander in vier Gruppen: Portfolio und Horizont, Zinsen und Währung (mit der Kopplung Fed → EZB → SNB → EUR/CHF → Inflation), Machtblöcke (Preset und Machtindex der neun Blöcke) sowie Szenario und Risiko. Die Regler sind dieselben wie in der Seitenleiste und im Tab Machtblöcke: Du bewegst sie an einer Stelle, die anderen folgen.</p>
+<p><b>Rechts</b> zeigt ein Balkendiagramm mit Datentabelle die Gewichte je Anlageklasse für Dein aktuelles Portfolio, den Modell-Vorschlag aus dem Tab Beurteilung und acht Konstellationen aus Recherchen von Banken und Vermögensverwaltern. Ein Klick auf eine Tabellenzeile wählt sie aus. «Auf mein Portfolio anwenden» schreibt die gewählten Gewichte in Deine ETF-Liste, «Rückgängig» stellt sie wieder her. «Quellen anzeigen» listet die zwölf Quellen mit Datum und kurzer Zusammenfassung.</p>
+<p><b>Wichtig zur Herkunft:</b> Die Quellen nennen Richtungen und einzelne Bänder (zum Beispiel Gold bis 5 %), aber keine Prozentgewichte je Konstellation. Die Zahlen sind meine Ableitung aus einem neutralen Kern und den Verschiebungen der Quellen. Sie sind keine Empfehlung der Quellen und keine Anlageberatung.</p></div></div>
+
 <div class="card"><div class="card-head"><span class="card-title">Tab Beurteilung und Mouseover-Hilfen</span></div><div class="card-body">
 <h3>Mouseover</h3><p>Fast jeder Wert, jede Leiste, jeder Regler und jede Tabellenüberschrift erklärt sich beim Darüberfahren mit der Maus: was der Wert bedeutet, wie er zu lesen ist (Skala, Vorzeichen, Farbe) und woher er kommt. Elemente mit Hilfe zeigen den Hilfe-Cursor. Auf Touch-Geräten steht dieselbe Erklärung im Tab Hilfe.</p>
 <h3>Beurteilung</h3><ol>
@@ -853,7 +874,7 @@ input[type=range]::-webkit-slider-thumb:hover { transform: scale(1.2); }
   <div class="view-panel" id="panel-design"><div id="ds-root"></div></div>
 
   <div style="font-size:10px;color:var(--muted);text-align:center;padding:8px 0">
-    Portfolio Stress Lab v16 · Simulation auf Basis historischer Analogien · Keine Anlageberatung · Alle Angaben in CHF
+    Portfolio Stress Lab v18 · Simulation auf Basis historischer Analogien · Keine Anlageberatung · Alle Angaben in CHF
   </div>
 
 </main>
@@ -1949,6 +1970,9 @@ const PW_S={
  short:[0,-1,1,1,-1,0,0,-1,0]
 };
 const PW_SCALE=0.4, PW_K=2.0;
+const PW_RZ=6;
+/* Realzins-Kanal (v18): Energiepreis-Schock und Zinsstress zugleich heben die Realzinsen, das dämpft Gold (Beobachtung 2022 und 2026). Nur auf Gold, nur im Gesamteffekt. */
+function pwRz(cls,dt){ return cls==='gold'?-PW_RZ*Math.max(0,dt[0])*Math.max(0,dt[7]):0; }
 const EU_LAM=[.8,1,.6], EU_EZB=[-.25,0,.1], EU_FX=[-3,0,1.5], MAC_FX=5;
 const PW_RHO0=.85;
 let pwState=null, pwRef='heute', pwAuto=true, pwBuilt=false, pwPreset='heute', pwView='avg', pwSim=true, pwVer=1, _refSt=null, _refRho=null, _dtKey='', _dtVal=null;
@@ -2073,12 +2097,13 @@ const PW_HIST=[
  {n:'1973/74 Ölembargo',pat:[1,.9,.8,.5,.2,.3,.1,.2,0],real:'S&P 500 rund −48 % in 21 Monaten, Öl auf das Vierfache (rund 12 USD)',src:'CFRA / Invezz',chk:{eq:-1}},
  {n:'1990 Golfkrieg',pat:[.9,.4,.5,.5,0,.1,0,0,0],real:'S&P 500 −16 bis −20 %, Öl +135 % auf rund 46 USD, danach Erholung',src:'CFRA, RBC',chk:{eq:-1}},
  {n:'2022 Ukraine und Zinswende',pat:[.6,1,.5,.4,.1,.5,.1,.5,0],real:'Kalenderjahr: MSCI ACWI −18.4 %, S&P 500 −18.1 %, US Aggregate −13.0 %, Gold −0.3 %',src:'Morningstar, Mackenzie',chk:{eq:-1,bond:-1,gold:0}},
+ {n:'2026 Hormuz-Energieschock (Q1)',pat:[1,.7,.6,.6,.2,.5,.1,.7,0],real:'Gold stieg im Januar um bis zu 25 % und gab bis Ende März praktisch alles wieder ab; UBS AM setzte Gold im März taktisch auf neutral, weil es mit Risikoanlagen korrelierte (höhere Realzinsen, überfüllte Positionen)',src:'UBS AM, Q2 2026; Kanalmuster ist meine Einschätzung',chk:{gold:0}},
  {n:'2025 US-Zölle (Feb–Apr)',pat:[0,.3,.5,.5,.7,.3,1,.5,.3],real:'S&P 500 rund −19 bis −21 % vom Februar-Hoch, Gold +28 % seit Jahresbeginn, Dollar-Index −10.7 % im ersten Halbjahr, Treasuries zeitweise schwach',src:'AA, CFR, LGT',chk:{eq:-1,gold:1,bond:-1}}
 ];
 function pwHistHTML(){
   let ok=0,tot=0;
   const rows=PW_HIST.map(h=>{
-    const m=k=>PW_S[k].reduce((a,s,c)=>a+s*h.pat[c],0);
+    const m=k=>PW_S[k].reduce((a,s,c)=>a+s*h.pat[c],0)+pwRz(k,h.pat);
     const vals={eq:m('eq'),bond:m('bond'),gold:m('gold')};
     const cells=['eq','bond','gold'].map(k=>{
       const exp=h.chk[k]; let mark='<span style="color:var(--muted)">–</span>';
@@ -2088,7 +2113,7 @@ function pwHistHTML(){
     return `<tr><td style="font-weight:600">${h.n}<div style="font-size:9px;color:var(--muted);font-weight:400">${PW_CH.map((c,i)=>h.pat[i]>=.5?c:null).filter(Boolean).join(', ')}</div></td>${cells}<td>${h.real}<div style="font-size:9px;color:var(--muted)">${h.src}</div></td></tr>`;
   }).join('');
   return `<table class="pw-hist"><thead><tr><th>Episode (aktive Kanäle ≥ 0.5)</th><th>Aktien</th><th>Anleihen</th><th>Gold</th><th>Reale Marktbewegung (ungefähr)</th></tr></thead><tbody>${rows}</tbody></table>
-  <div class="insight" style="margin-top:8px"><b>Vorzeichentest: ${ok} von ${tot} Aussagen stimmen.</b> Geprüft wird nur die Richtung (pp p.a. bei voller Kanalbelastung, ohne Dämpfung). Die Grössenordnung ist nicht kalibriert. <b>Abweichung 2022:</b> Gold blieb trotz 9 % Inflation flach, weil der Realzins stieg und der Dollar stark war. Das Modell kennt keinen Realzins-Kanal und sagt deshalb Gold zu hoch voraus. Das Kanalmuster je Episode ist meine Einschätzung.</div>`;
+  <div class="insight" style="margin-top:8px"><b>Vorzeichentest: ${ok} von ${tot} Aussagen stimmen.</b> Geprüft wird nur die Richtung (pp p.a. bei voller Kanalbelastung, ohne Dämpfung). Die Grössenordnung ist nicht kalibriert. <b>Abweichung 2022 und 2026:</b> Gold blieb 2022 trotz 9 % Inflation flach, 2026 gab es den Januar-Anstieg wieder ab, weil Realzinsen stiegen und Positionen überfüllt waren. Seit v18 dämpft ein Realzins-Kanal Gold, wenn Energiepreis und Zinsstress zugleich hoch sind (Dämpfung in der Gesamtwirkung, nicht in der Aufteilung nach Machtblöcken). Das reicht nur zum Teil: Die Grössenordnung bleibt unkalibriert, Gold wird in solchen Schocks tendenziell noch zu hoch gerechnet. Das Kanalmuster je Episode ist meine Einschätzung.</div>`;
 }
 
 /* ── Aufbau ── */
@@ -2193,7 +2218,7 @@ function pwUpdate(){
     let total=0; const blk=PW_BLOCKS.map(()=>0);
     const rows=pf.rows.map(r=>{
       const S=PW_S[r.cls]||PW_S.eq;
-      const imp=PW_SCALE*S.reduce((a,s,c)=>a+s*dt[c],0);
+      const imp=PW_SCALE*(S.reduce((a,s,c)=>a+s*dt[c],0)+pwRz(r.cls,dt));
       const contr=r.wt*imp; total+=contr;
       dpart.forEach((row,b)=>{ blk[b]+=r.wt*PW_SCALE*S.reduce((a,s,c)=>a+s*row[c],0); });
       return {...r,imp,contr};
@@ -2252,7 +2277,7 @@ function pwAdj(type,ph){
   const idx=pwPhaseIdx(ph);
   const dt=pwDtW(idx<0?'avg':Math.min(idx,2)); if(!dt) return 0;
   const S=PW_S[type]||PW_S.eq;
-  return PW_SCALE*S.reduce((a,x,c)=>a+x*dt[c],0)/100;
+  return PW_SCALE*(S.reduce((a,x,c)=>a+x*dt[c],0)+pwRz(type,dt))/100;
 }
 function pwVolF(){ const dt=pwDt(); return dt?1+.3*Math.max(0,dt[3])+.15*Math.max(0,dt[0])+.1*Math.max(0,dt[7]):1; }
 function pwSetSim(v){ pwSim=v; go(); if(pwBuilt) pwUpdate(); }
@@ -2477,7 +2502,7 @@ const TP=s=>'data-tip="'+escA(s)+'"';
 const BW_CLS=['eq','bond','corp','re','ch','em','gold'];
 const BW_REP={eq:'vwce',bond:'xgsg',corp:'corp',re:'tret',ch:'scha',em:'em',gold:'gold'};
 const BW_NAME={eq:'Aktien global',bond:'Staatsanleihen',corp:'Unternehmensanleihen',re:'Immobilien / Infrastruktur',ch:'Aktien Schweiz',em:'Schwellenländer',gold:'Gold'};
-const BW_MAX={eq:85,bond:70,corp:30,re:15,ch:20,em:15,gold:20};
+const BW_MAX={eq:85,bond:70,corp:30,re:15,ch:20,em:15,gold:10};
 const BW_STEP=2.5;
 let bwRisk=15, bwCap=15, bwUndo=null, bwProp=null;
 const ddS=d=>d<.005?'0 %':'−'+(d*100).toFixed(0)+' %';
@@ -2567,7 +2592,7 @@ function bwPwImpact(){
   const dt=cur.t.map((x,i)=>x-ref.t[i]);
   const dpart=cur.part.map((row,b)=>row.map((x,c)=>x-ref.part[b][c]));
   let total=0; const blk=PW_BLOCKS.map(()=>0);
-  rows.rows.forEach(r=>{ const S=PW_S[r.cls]||PW_S.eq; total+=r.wt*PW_SCALE*S.reduce((a,s,c)=>a+s*dt[c],0); dpart.forEach((row,b)=>{ blk[b]+=r.wt*PW_SCALE*S.reduce((a,s,c)=>a+s*row[c],0); }); });
+  rows.rows.forEach(r=>{ const S=PW_S[r.cls]||PW_S.eq; total+=r.wt*PW_SCALE*(S.reduce((a,s,c)=>a+s*dt[c],0)+pwRz(r.cls,dt)); dpart.forEach((row,b)=>{ blk[b]+=r.wt*PW_SCALE*S.reduce((a,s,c)=>a+s*row[c],0); }); });
   return {total,blk,dt,cur};
 }
 function bwBuild(){
@@ -2635,7 +2660,7 @@ function bwUpdate(){
   // Empfehlung
   const rows=BW_CLS.map(k=>{ const a=opt.p0[k], b=opt.pc[k], d=b-a;
     const one=bwDet({[k]:1},kap,H), e=Object.keys(one).reduce((s,x)=>s+pr[x]*one[x].ann,0), wd=Math.max(...Object.values(one).map(x=>x.dd));
-    let eff=0; if(pwDt()){ const S=PW_S[k]||PW_S.eq; eff=PW_SCALE*S.reduce((s,x,i)=>s+x*pwDt()[i],0); }
+    let eff=0; if(pwDt()){ const S=PW_S[k]||PW_S.eq; eff=PW_SCALE*(S.reduce((s,x,i)=>s+x*pwDt()[i],0)+pwRz(k,pwDt())); }
     const act=Math.abs(d)<.01?'Halten':d>0?(a<=0?'Neu aufnehmen':'Aufstocken'):(b<=0?'Verkaufen':'Reduzieren');
     const why=Math.abs(d)<.01?`Kein Änderungsbedarf: Rendite ${sg(e)} p.a., schlechtester Einbruch ${ddS(wd)}.`:(d>0?'Passt besser zur Konstellation und den Szenarien: ':'Weniger gefragt in dieser Lage: ')+`erwartete Rendite ${sg(e)} p.a. (szenariogewichtet), schlechtester Einbruch ${ddS(wd)}${pwDt()?`, Konstellationseffekt ${f1(eff)} pp`:''}.`;
     return {k,a,b,d,act,why}; });
@@ -2660,6 +2685,145 @@ function bwUpdate(){
     <div style="display:flex;gap:10px;margin-top:14px;flex-wrap:wrap"><button class="tab-btn on" onclick="bwApply()" ${TP('Überträgt die vorgeschlagenen Gewichte in den Tab Szenario-Simulation. Alle Tabs rechnen danach mit dem neuen Portfolio. Rückgängig möglich.')}>Vorschlag in Simulation übernehmen</button>${bwUndo?`<button class="tab-btn" onclick="bwRevert()" ${TP('Stellt die vorherigen ETF-Gewichte wieder her.')}>Rückgängig</button>`:''}</div>
     <div class="op-warn" style="margin-top:14px"><b>Methode:</b> Der Vorschlag maximiert im Modell die szenariogewichtete Rendite abzüglich eines Strafterms für den schlechtesten Einbruch und die Volatilität (Stärke = Risikoneigung). Er verschiebt in Schritten von 2.5 pp zwischen sieben Anlageklassen, begrenzt durch Umschichtungs-Limit, Klassenobergrenzen (Aktien global 85 %, Gold 20 %, Immobilien 15 %, Schwellenländer 15 %, Schweiz 20 %, Aktien gesamt 90 %) und Deine bestehende Aufteilung innerhalb der Klassen. Er ändert sich mit Reglern, Szenario-Wahrscheinlichkeiten und Machtblock-Konstellation. <b>Modellrechnung, keine Anlageberatung.</b> Alle Renditen, Wahrscheinlichkeiten und Sensitivitäten sind Annahmen. Steuern, Kosten der Umschichtung, persönliche Ziele und Liquiditätsbedarf sind nicht berücksichtigt.</div></div></div>`;
   out.innerHTML=cardTop+cardSc+cardRec;
+}
+
+/* ══════════════ DASHBOARD (v17, v18 korrigiert) ══════════════ */
+const DASH_CLS=['eq','ch','em','bond','corp','re','gold'];
+const DASH_AB=['Akt. global','Akt. CH','EM','Staatsanl.','Unternehmensanl.','Immo / Infra','Gold'];
+const DASH_COL=['#257de0','#ec4647','#f47230','#00b894','#f2a600','#6a4ce2','#ee7fac'];
+const DASH_SRC=[
+ null,
+ {t:'UBS Asset Management, Macro Quarterly Q2 2026',s:'Aktien übergewichtet, Duration zunehmend konstruktiv. Gold im März taktisch auf neutral gesetzt, weil es mit Risikoanlagen korrelierte. Im Angebotsschock sind sichere Häfen unzuverlässig, gezielte Rohstoffe helfen.',u:'https://www.ubs.com/global/en/assetmanagement/insights/market-updates/articles/macro-quarterly-q2-2026.html'},
+ {t:'UBS CIO, 22.5.2026: breite Rohstoffe',s:'Breite Rohstoffe als Diversifikator gegen Energiepreis-Risiken, Gold nach dem Rückgang zum Aufbau geeignet.',u:'https://www.ubs.com/global/en/wealthmanagement/insights/marketnews/article.3414753.html'},
+ {t:'UBS CIO, 25.8.2026: Diversify beyond the US dollar',s:'Bei Dollar-Abkehr Gold, breite Rohstoffe und ausgewählte Währungen, Währungsallokation an die Ausgaben anpassen.',u:'https://www.ubs.com/global/en/wealthmanagement/insights/chief-investment-office/house-view/daily/2026/latest-25082026.html'},
+ {t:'UBS CIO, 30.1.2026: Gold als Hedge',s:'Bis zu 5 % Gold als langfristiger Hedge gegen geopolitische Risiken.',u:'https://www.ubs.com/global/en/wealthmanagement/insights/chief-investment-office/house-view/daily/2026/latest-30012026.html'},
+ {t:'UBS House View, Dezember 2025: Kern-Portfolio',s:'Kern aus 30–70 % Aktien und 15–50 % Anleihen. (Die Gold-Aussage «mittleres einstelliges Prozent» steht in einem anderen UBS-Dokument und ist hier nicht belegt.)',u:'https://www.ubs.com/global/en/wealthmanagement/insights/marketnews/article/_jcr_content.0000023273.file/PS9jb250ZW50L2RhbS9pbXBvcnRlZC9jaW9yZXNlYXJjaC9wZGYvMjkvMzUvNTYvMy8yOTM1NTYzL2VuLzI5MzU1NjMucGRm/2935563.pdf'},
+ {t:'J.P. Morgan AM, 26.2.2026: schwacher Dollar im Multi-Asset-Portfolio',s:'Dollar-Schwäche über internationale Aktien, Schwellenländer-Anleihen und Gold abbilden.',u:'https://am.jpmorgan.com/be/en/asset-management/adv/insights/portfolio-insights/research-report/what-you-need-to-know-about-a-weak-us-dollar-in-a-multi-asset-portfolio/'},
+ {t:'Wellington, Quarterly Asset Allocation Q2 2026 (Tagesdatum nicht geprüft)',s:'Stagflationäres Umfeld, Gold moderat übergewichtet, Risiko eines länger hohen Ölpreises.',u:'https://www.wellington.com/en-au/professional/insights/quarterly-asset-allocation-q2-2026'},
+ {t:'UBS CIO, 13.8.2024: Geopolitik und Resilienz',s:'Gold, Öl und Franken als Hedges, breite Diversifikation als Basis.',u:'https://ubs.com/global/en/wealthmanagement/insights/chief-investment-office/house-view/daily/2024/latest-13082024.html'},
+ {t:'Reuters, 23.5.2025: Taiwan-Konflikt',s:'Gegen einen tatsächlichen Krieg gibt es kaum Schutz, abgesichert werden kann nur die Angst davor.',u:'https://www.aol.com/no-place-hide-china-taiwan-053327805.html'},
+ {t:'UBS CIO, 17.7.2026: Europe remains challenging',s:'Europäische Aktien selektiv beachten, kein strategisches Übergewicht.',u:'https://www.ubs.com/global/en/wealthmanagement/insights/marketnews/article.3551267.html'},
+ {t:'Wellington, The changing face of Europe (Datum nicht geprüft)',s:'Fragmentierung und Handelskonflikte bedrohen das offene Europa, Aufrüstung als Gegenkraft.',u:'https://www.wellington.com/en-ch/intermediary/insights/the-changing-face-of-europe'},
+ {t:'Janus Henderson, 9.11.2026: European defence',s:'Europas Verteidigung wird eigenständiger, Kapitalzugang für Rüstung wird neu bewertet.',u:'https://www.janushenderson.com/en-ch/investor/article/european-defence-independence-and-reshoring/'}
+];
+const DASH_ROWS=[
+ {k:'kern',n:'Strategischer Kern (wachstumsorientiert)',w:[41,10,5,22,10,7,5],src:[5,4],d:'Ausgangsbasis für einen wachstumsorientierten CHF-Anleger: Aktien 56 %, Anleihen 32 %, Gold 5 %. Das entspricht etwa einem BVG-60-Profil, nicht einem ausgewogenen. Die Quellen nennen Bänder (Aktien 30–70 %, Anleihen 15–50 %), den Punkt habe ich gewählt.'},
+ {k:'heute',n:'Heute (Dez 2026)',w:[41,10,5,22,9,7,6],src:[1,2,7],d:'Quellenstand Q2 2026 (nicht Dezember). Energieschock-Umfeld mit Hormuz-Störung: Aktien leicht übergewichtet, Gold und Infrastruktur etwas höher, Unternehmensanleihen leicht tiefer.'},
+ {k:'pax',n:'Pax Americana light',w:[46,9,6,22,10,4,3],src:[1,5],d:'Stabiles Umfeld: Aktienlastiger, Gold als Absicherung tiefer.'},
+ {k:'taiwan',n:'Taiwan-Blockade *',w:[36,15,2,22,9,6,10],src:[8,9],ass:1,d:'Szenarioannahme, Quellen uneins. Gegen den Ernstfall gibt es kaum Schutz (Reuters). Ältere UBS-Listen nennen Gold, Franken und Treasuries als Puffer, nach UBS AM leiden Anleihen aber in Angebotsschocks. Darum bleiben Staatsanleihen auf Kernniveau; weniger Aktien global, mehr Schweiz und Gold.'},
+ {k:'dollar',n:'Dollar-Abkehr',w:[36,11,9,17,9,9,9],src:[3,6,4],d:'Mehr Schwellenländer und internationale Aktien, mehr Gold und Realwerte, weniger US-lastige Staatsanleihen.'},
+ {k:'eurz',n:'Europa zerfällt',w:[36,14,3,26,8,5,8],src:[11,8],d:'Weniger europäisches Risiko, mehr Schweiz, Staatsanleihen und Gold.'},
+ {k:'eurs',n:'Europa als Machtfaktor',w:[42,9,6,20,10,9,4],src:[10,12],d:'Selektiv mehr Europa, Infrastruktur und Rüstungsthemen, weniger Absicherung.'},
+ {k:'energie',n:'Doppelter Energieschock *',w:[40,10,4,20,7,11,8],src:[1,2,7],ass:1,d:'Szenarioannahme, Quellen uneins. UBS AM bleibt bei Aktien übergewichtet und hat Gold im März auf neutral gesetzt (Hedge versagte), Wellington hält Gold für moderat übergewichtet. Darum nur leicht weniger Kreditrisiko, mehr Infrastruktur, Gold mit 8 % am oberen Rand.'}
+];
+const DASH_MAP={heute:'heute',mix:'heute',pax:'pax',bipolar:'taiwan',multi:'dollar',energie:'energie',vertrauen:'dollar',natolueck:'eurz',eurzerfall:'eurz',eurstark:'eurs',taiwan:'taiwan',dollar:'dollar',chiso:'eurz'};
+const DASH_EXACT=['heute','pax','energie','eurzerfall','eurstark','taiwan','dollar'];
+let dashBuilt=false, dashOpen=true, dashSelManual=null, dashChart=null, dashTimer=null, dashSrcOpen=false, dashModel=null, dashLastPre='__';
+try{ const v=localStorage.getItem('sl_dash_open'); if(v==='0') dashOpen=false; }catch(e){}
+
+const DASH_SL=[
+ ['Portfolio und Horizont',[['sl-kap','kap','Kapital'],['sl-entn','entn','Entnahme'],['sl-hor','hor','Horizont'],['sl-tax','tax','Kosten']]],
+ ['Zinsen und Währung (gekoppelt)',[['sl-fed','fed','Fed'],['sl-ezb','ezb','EZB'],['sl-snb','snb','SNB'],['sl-inf','inf','CH-Inflation'],['sl-chf','chf','EUR/CHF']]]
+];
+const DASH_TIPS={'sl-kap':'Startkapital der Simulation. Identisch mit dem Regler in der Seitenleiste.','sl-entn':'Jährliche Entnahme, monatlich abgezogen.','sl-hor':'Prognosehorizont in Jahren. Bestimmt auch die Gewichtung der Machtblock-Zeitfenster.','sl-tax':'Steuern und Depotgebühr pro Jahr.','sl-fed':'Fed Funds. Führende Notenbank: zieht EZB, SNB, EUR/CHF und CH-Inflation mit (Kopplung).','sl-ezb':'EZB-Leitzins. Zieht die SNB mit.','sl-snb':'SNB-Leitzins. Je höher gegenüber der Inflation, desto grösser der Druck auf den Schweizer Aktienmarkt.','sl-inf':'Schweizer Teuerung. Treibt die Wahrscheinlichkeiten von Stagflation und Zinsanstieg.','sl-chf':'EUR/CHF. Tiefer = stärkerer Franken, erhöht die Wahrscheinlichkeit des CHF-Schocks.','sl-spd':'Wirkt nur auf Stabilisierung und Erholung.'};
+
+function dashBuild(){
+  if(dashBuilt||!document.getElementById('dash-root')) return;
+  dashBuilt=true;
+  const mk=(id,key,name)=>{
+    const o=document.getElementById(id);
+    return `<div class="dr" ${TP(DASH_TIPS[id]||'')}><span>${name}</span><input type="range" id="d-${key}" min="${o.min}" max="${o.max}" step="${o.step}" value="${o.value}" oninput="dashSet('${id}','${key}',this)"><b id="dv-${key}"></b></div>`;
+  };
+  let left='';
+  DASH_SL.forEach(g=>{ left+=`<div class="dg"><div class="dgt">${g[0]}</div>${g[1].map(x=>mk(x[0],x[1],x[2])).join('')}</div>`; });
+  const pre=Object.keys(PW_PRESETS).map(k=>`<option value="${k}">${PW_PRESETS[k].n}</option>`).join('')+'<option value="">Eigene Konstellation</option>';
+  const blk=PW_BLOCKS.map((b,i)=>`<div class="dr" ${TP(b.n+': Machtindex (5–100). Der Hebel und die Teilindizes stellst Du im Tab Machtblöcke ein.')}><span style="color:${b.c}">${b.n}</span><input type="range" id="d-pw${i}" min="5" max="100" step="1" oninput="pwSetP(${i},+this.value)"><b id="dv-pw${i}"></b></div>`).join('');
+  left+=`<div class="dg"><div class="dgt">Machtblöcke</div><select id="d-pre" class="pw-sel" style="width:100%;margin-bottom:6px" onchange="dashPreset(this.value)" ${TP('Vorgefertigte Konstellation. Setzt Macht, Hebel und Verhalten aller neun Blöcke und passt die Makro-Regler an.')}>${pre}</select>${blk}</div>`;
+  const sc=Object.keys(SCENARIOS).map(k=>`<button class="tab-btn" id="d-sc-${k}" onclick="activeSc='${k}';go()">${SCENARIOS[k].name}</button>`).join('');
+  left+=`<div class="dg"><div class="dgt">Szenario und Risiko</div><div style="display:flex;flex-wrap:wrap;gap:4px;margin-bottom:8px" ${TP('Das angezeigte Szenario (Endwert, Tiefpunkt, Phasen). Die Eintretenswahrscheinlichkeit kommt weiterhin aus den Reglern.')}>${sc}</div>
+   <div class="dr" ${TP('Risikoneigung für den Modell-Vorschlag: tief = renditeorientiert, hoch = defensiv.')}><span>Risikoneigung</span><input type="range" id="d-risk" min="5" max="40" step="1" oninput="bwRisk=+this.value;dashSync();dashSchedule()"><b id="dv-risk"></b></div>
+   <div class="dr" ${TP('Maximale Umschichtung des Modell-Vorschlags in Prozentpunkten.')}><span>Max. Umschichtung</span><input type="range" id="d-cap" min="2.5" max="40" step="2.5" oninput="bwCap=+this.value;dashSync();dashSchedule()"><b id="dv-cap"></b></div></div>`;
+  document.getElementById('dash-root').innerHTML=`
+  <div class="card" style="margin-bottom:14px"><div class="card-head" style="cursor:pointer" onclick="dashToggle()" ${TP('Dashboard auf- oder zuklappen. Die Regler hier und in der Seitenleiste sind dieselben.')}><span class="card-title">Dashboard: Regler und empfohlene Gewichte</span><span id="dash-tg" style="font-size:11px;color:var(--accent2)"></span></div>
+  <div class="card-body" id="dash-body"><div class="dash-grid"><div>${left}</div>
+   <div><div class="pw-lbl" style="margin-bottom:6px">Gewichte je Anlageklasse und Konstellation (in %)</div>
+    <div id="dash-leg" style="display:flex;flex-wrap:wrap;gap:4px 12px;font-size:10px;color:var(--text2);margin-bottom:6px"></div>
+    <div id="dash-cwrap" style="position:relative;width:100%"><canvas id="dash-c" role="img" aria-label="Gestapeltes Balkendiagramm der Gewichte je Anlageklasse für das aktuelle Portfolio, den Modell-Vorschlag und acht Konstellationen">Daten stehen in der Tabelle darunter.</canvas></div>
+    <div id="dash-tb" style="margin-top:10px;overflow-x:auto"></div>
+    <div id="dash-act" style="display:flex;gap:8px;flex-wrap:wrap;margin-top:10px;align-items:center"></div>
+    <div id="dash-src" style="margin-top:10px"></div>
+    <div class="op-warn" style="margin-top:12px"><b>Herkunft der Gewichte:</b> Banken und Vermögensverwalter veröffentlichen für diese Konstellationen keine Prozentgewichte, sondern Richtungen (übergewichten, untergewichten) und einzelne Bänder (zum Beispiel Gold bis 5 %). Die Zahlen in der Tabelle sind meine Ableitung: neutraler Kern plus Verschiebungen in Richtung der genannten Quellen, auf ganze Prozent gerundet. Sie sind Beispiele für ein wachstumsorientiertes CHF-Portfolio (rund 56 % Aktien im Kern), keine Empfehlung der Quellen und keine Anlageberatung. Zeilen mit * (Taiwan, Energieschock) sind Szenarioannahmen: Die Quellen widersprechen sich dort. Gold ist im Modell-Vorschlag auf 10 % begrenzt. Der Modell-Vorschlag ist eine Rechnung des StressLab (Tab Beurteilung) und ein anderer Ansatz als die Quellenzeilen.</div>
+   </div></div></div></div>`;
+  dashSync(); dashRender();
+}
+function dashToggle(){ dashOpen=!dashOpen; try{ localStorage.setItem('sl_dash_open',dashOpen?'1':'0'); }catch(e){} dashSync(); if(dashOpen) dashRender(); }
+function dashSet(id,key,el){ const o=document.getElementById(id); o.value=el.value; o.dispatchEvent(new Event('input')); }
+function dashPreset(k){ if(k) pwSetPreset(k); }
+function dashSchedule(){ if(!dashOpen) return; clearTimeout(dashTimer); dashTimer=setTimeout(dashRender,180); }
+function dashSync(){
+  if(!dashBuilt) return;
+  const body=document.getElementById('dash-body'); body.style.display=dashOpen?'block':'none';
+  document.getElementById('dash-tg').textContent=dashOpen?'einklappen':'aufklappen';
+  if(!dashOpen) return;
+  const act=document.activeElement;
+  DASH_SL.forEach(g=>g[1].forEach(x=>{
+    const o=document.getElementById(x[0]), d=document.getElementById('d-'+x[1]);
+    if(act!==d) d.value=o.value;
+    document.getElementById('dv-'+x[1]).textContent=document.getElementById('cv-'+x[1]).textContent;
+  }));
+  PW_BLOCKS.forEach((b,i)=>{ const d=document.getElementById('d-pw'+i), P=Math.round(pwP(pwState,i)); if(act!==d) d.value=P; document.getElementById('dv-pw'+i).textContent=P; });
+  const sel=document.getElementById('d-pre'); if(act!==sel) sel.value=pwPreset||'';
+  Object.keys(SCENARIOS).forEach(k=>{ document.getElementById('d-sc-'+k).className='tab-btn'+(k===activeSc?' on':''); });
+  const r=document.getElementById('d-risk'), c=document.getElementById('d-cap');
+  if(act!==r) r.value=bwRisk; if(act!==c) c.value=bwCap;
+  document.getElementById('dv-risk').textContent=bwRiskLbl(); document.getElementById('dv-cap').textContent=bwCap+' pp';
+  if(dashLastPre!==pwPreset){ dashLastPre=pwPreset; dashSelManual=null; }
+}
+function dashCurRow(){
+  const w=bwCur(); return DASH_CLS.map(k=>Math.round((w[k]||0)*1000)/10);
+}
+function dashSelKey(){
+  if(dashSelManual) return dashSelManual;
+  return pwPreset&&DASH_MAP[pwPreset]?DASH_MAP[pwPreset]:'modell';
+}
+function dashRender(){
+  if(!dashBuilt||!dashOpen||!totalWeight()) return;
+  const kap=parseInt(document.getElementById('sl-kap').value), H=horizonYears();
+  const w0=bwCur(), opt=bwOptimize(w0,kap,H);
+  dashModel=opt;
+  const rows=[{k:'mein',n:'Mein Portfolio',w:dashCurRow(),src:[],dyn:true,d:'Deine aktuell gewählten ETFs, nach Anlageklasse zusammengefasst.'},
+   {k:'modell',n:'Modell-Vorschlag',w:DASH_CLS.map(k=>opt.pc[k]),src:[],dyn:true,d:'Rechnung des StressLab für Deine aktuelle Konstellation, Szenarien, Risikoneigung und Umschichtungsgrenze (siehe Tab Beurteilung).'}].concat(DASH_ROWS);
+  const sk=dashSelKey();
+  const cs=getComputedStyle(document.documentElement), tx=(cs.getPropertyValue('--text2')||'#b4bac6').trim(), mu=(cs.getPropertyValue('--muted')||'#8b92a0').trim(), gr='rgba(128,128,128,0.18)';
+  document.getElementById('dash-leg').innerHTML=DASH_AB.map((n,i)=>`<span style="display:flex;align-items:center;gap:4px"><span style="width:10px;height:10px;border-radius:2px;background:${DASH_COL[i]}"></span>${n}</span>`).join('');
+  const cw=document.getElementById('dash-cwrap'); cw.style.height=(rows.length*30+60)+'px';
+  if(dashChart){ dashChart.destroy(); dashChart=null; }
+  dashChart=new Chart(document.getElementById('dash-c'),{type:'bar',
+    data:{labels:rows.map(r=>r.n),datasets:DASH_AB.map((n,i)=>({label:n,data:rows.map(r=>r.w[i]),backgroundColor:DASH_COL[i],borderWidth:0,barThickness:20}))},
+    options:{indexAxis:'y',responsive:true,maintainAspectRatio:false,animation:false,
+      plugins:{legend:{display:false},tooltip:{callbacks:{label:c=>c.dataset.label+': '+c.parsed.x.toFixed(1)+' %'}}},
+      scales:{x:{stacked:true,max:100,ticks:{callback:v=>v+' %',color:mu,font:{size:10}},grid:{color:gr}},y:{stacked:true,ticks:{color:tx,font:{size:11}},grid:{display:false}}}}});
+  const fm=v=>(Math.round(v*10)/10).toString();
+  const head=`<tr><th style="text-align:left">Konstellation</th>${DASH_AB.map((n,i)=>`<th ${TP(n+': Anteil am Portfolio in Prozent.')}>${n}</th>`).join('')}<th ${TP('Nummern der Quellen (Liste unter der Tabelle).')}>Quellen</th></tr>`;
+  const body=rows.map(r=>{
+    const on=r.k===sk;
+    return `<tr class="${on?'dsel':''}" onclick="dashSelManual='${r.k}';dashRender()" ${TP(r.d+' Klick wählt diese Zeile für «Auf mein Portfolio anwenden».')}><td style="text-align:left;font-weight:${on?600:400}">${r.n}</td>${r.w.map(v=>`<td>${fm(v)}</td>`).join('')}<td style="color:var(--muted)">${r.src.length?r.src.join(', '):(r.dyn?'Modell':'')}</td></tr>`;
+  }).join('');
+  document.getElementById('dash-tb').innerHTML=`<table class="dash-t"><thead>${head}</thead><tbody>${body}</tbody></table>`;
+  const sel=rows.find(r=>r.k===sk)||rows[1];
+  const exact=!pwPreset||DASH_EXACT.includes(pwPreset)||!DASH_MAP[pwPreset];
+  const hint=sk==='modell'?'Gewählt: Modell-Vorschlag.':(pwPreset&&DASH_MAP[pwPreset]&&!dashSelManual&&!exact?`Für «${PW_PRESETS[pwPreset].n}» gibt es keine eigene Zeile, markiert ist die nächstverwandte: ${sel.n}.`:`Gewählt: ${sel.n}.`);
+  document.getElementById('dash-act').innerHTML=`<button class="tab-btn on" onclick="dashApply()" ${TP('Überträgt die markierte Zeile als Zielgewichte in Deine ETF-Liste. Innerhalb einer Klasse bleibt Deine bisherige Aufteilung, fehlt eine Klasse, wird der Standard-ETF verwendet. Rückgängig möglich.')}>Auf mein Portfolio anwenden</button>${bwUndo?`<button class="tab-btn" onclick="bwRevert()" ${TP('Stellt die ETF-Gewichte vor der letzten Anwendung wieder her.')}>Rückgängig</button>`:''}<button class="tab-btn" onclick="dashSrcOpen=!dashSrcOpen;dashRender()" ${TP('Zeigt die zwölf Quellen mit Datum und einer kurzen Zusammenfassung in meinen Worten.')}>${dashSrcOpen?'Quellen ausblenden':'Quellen anzeigen'}</button><span style="font-size:11px;color:var(--muted)">${hint}</span>`;
+  document.getElementById('dash-src').innerHTML=dashSrcOpen?`<ol style="margin:0;padding-left:20px;font-size:11.5px;line-height:1.6;color:var(--text2)">${DASH_SRC.slice(1).map(s=>`<li style="margin-bottom:4px"><a href="${s.u}" target="_blank" rel="noopener" style="color:var(--accent2)">${s.t}</a><div style="color:var(--muted)">${s.s}</div></li>`).join('')}</ol>`:'';
+}
+function dashApply(){
+  const sk=dashSelKey();
+  let w;
+  if(sk==='modell'&&dashModel) w=dashModel.pc;
+  else if(sk==='mein') return;
+  else { const r=DASH_ROWS.find(x=>x.k===sk); if(!r) return; w={}; DASH_CLS.forEach((k,i)=>{ w[k]=r.w[i]; }); }
+  bwProp={etf:bwEtfWeights(w),pc:w};
+  bwApply();
 }
 
 /* ══════════════ DESIGN ══════════════ */
@@ -2788,9 +2952,11 @@ function go(){
   renderPwBox();
   macSnap();
   if(typeof bwOn==='function'&&bwOn()) bwUpdate();
+  if(typeof dashSync==='function'&&dashBuilt){ dashSync(); dashSchedule(); }
 }
 
 go();
+dashBuild();
 </script>
 </body>
 </html>
